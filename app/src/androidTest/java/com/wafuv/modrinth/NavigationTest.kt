@@ -2,7 +2,10 @@ package com.wafuv.modrinth
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,5 +25,22 @@ class NavigationTest {
     fun opensSearchFilterSheet() {
         compose.onNodeWithText("Filters").performClick()
         compose.onNodeWithText("Done").assertExists()
+    }
+
+    @Test
+    fun backButtonIsBelowStatusBarAndRespondsToTouch() {
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Modrinth News").performScrollTo().performClick()
+
+        val back = compose.onNodeWithText("‹  Back")
+        val topInset = compose.runOnIdle {
+            checkNotNull(ViewCompat.getRootWindowInsets(compose.activity.window.decorView))
+                .getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()).top
+        }
+        assertTrue("Back overlaps the system UI", back.fetchSemanticsNode().boundsInWindow.top >= topInset)
+        back.performTouchInput { click() }
+
+        back.assertDoesNotExist()
+        compose.onNodeWithText("About the app").assertExists()
     }
 }

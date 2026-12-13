@@ -43,9 +43,19 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
         val wide = maxWidth >= 740.dp
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
-            topBar = { if (!isRoot) Surface {
-                TextButton(onClick = { nav.popBackStack() }) { Text("‹  " + "Back") }
-            } },
+            topBar = {
+                if (!isRoot) {
+                    Surface {
+                        Row(
+                            Modifier.fillMaxWidth().windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                            ),
+                        ) {
+                            TextButton(onClick = { nav.popBackStack() }) { Text("‹  Back") }
+                        }
+                    }
+                }
+            },
             bottomBar = {
                 if (isRoot && !wide) NavigationBar {
                     destinations.forEach { destination ->
