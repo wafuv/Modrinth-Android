@@ -10,7 +10,8 @@ trap 'rm -f -- "$signed"; rmdir -- "$scratch"' EXIT
 # Use the CI debug key so the emulator can update the build used by its tests.
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
     --ks "${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore" --ks-key-alias androiddebugkey \
-    --ks-pass pass:android --key-pass pass:android --out "$signed" "$unsigned"
+    --ks-pass pass:android --key-pass pass:android --v4-signing-enabled false \
+    --out "$signed" "$unsigned"
 adb install -r "$signed"
 adb shell am force-stop "$package"
 adb shell am start -W -n "$package/.MainActivity"
