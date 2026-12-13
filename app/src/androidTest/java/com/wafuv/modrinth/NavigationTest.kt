@@ -13,14 +13,14 @@ class NavigationTest {
 
     @Test
     fun opensLibraryAndDisplaysLocalTools() {
-        compose.onAllNodes(hasText("Library") or hasText("Библиотека"))[0].performClick()
-        compose.onNode(hasText("Tools") or hasText("Инструменты")).performClick()
-        compose.onNode(hasText("Open .mrpack") or hasText("Открыть .mrpack")).assertIsDisplayed()
+        compose.onAllNodesWithText("Library")[0].performClick()
+        compose.onNodeWithText("Tools").performClick()
+        compose.onNodeWithText("Open .mrpack").assertIsDisplayed()
     }
 
     @Test
     fun opensSearchFilterSheet() {
-        compose.onNode(hasText("Filters") or hasText("Фильтры")).performClick()
-        compose.onNode(hasText("Done") or hasText("Готово")).assertExists()
+        compose.onNodeWithText("Filters").performClick()
+        compose.onNodeWithText("Done").assertExists()
     }
 }

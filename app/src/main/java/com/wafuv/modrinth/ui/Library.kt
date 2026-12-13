@@ -70,9 +70,9 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
     }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text(tr("Library", "Библиотека"), style = MaterialTheme.typography.headlineLarge)
+            Text("Library", style = MaterialTheme.typography.headlineLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf(tr("Bookmarks", "Закладки"), tr("Downloads", "Загрузки"), tr("Tools", "Инструменты")).forEachIndexed { index, label ->
+                listOf("Bookmarks", "Downloads", "Tools").forEachIndexed { index, label ->
                     FilterChip(pane == index, { pane = index }, label = { Text(label) })
                 }
             }
@@ -80,7 +80,7 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
         }
         when (pane) {
             0 -> {
-                if (bookmarks.isEmpty()) item { Text(tr("Saved projects will appear here.", "Здесь появятся сохранённые проекты.")) }
+                if (bookmarks.isEmpty()) item { Text("Saved projects will appear here.") }
                 items(bookmarks, key = { it.id }) { item ->
                     ProjectTile(item.title, item.description, item.icon, { open("project/${item.id}") })
                 }
@@ -90,17 +90,17 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     item {
                         TextButton(onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                            Text(tr("Enable download notifications", "Включить уведомления о загрузках"))
+                            Text("Enable download notifications")
                         }
                     }
                 }
-                if (entries.isEmpty()) item { Text(tr("There are no downloads.", "Загрузок пока нет.")) }
+                if (entries.isEmpty()) item { Text("There are no downloads.") }
                 items(entries, key = { it.id }) { DownloadRow(vm, it) }
             }
             2 -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { lookup.launch(arrayOf("*/*")) }) { Text(tr("Identify a file by SHA-512", "Найти файл по SHA-512")) }
-                    OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }) { Text(tr("Open .mrpack", "Открыть .mrpack")) }
+                    Button(onClick = { lookup.launch(arrayOf("*/*")) }) { Text("Identify a file by SHA-512") }
+                    OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }) { Text("Open .mrpack") }
                 }
             }
         }
@@ -111,8 +111,8 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
         AlertDialog(onDismissRequest = { pack = null }, title = { Text("${index.name} · ${index.versionId}") },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 index.dependencies.forEach { (name, value) -> Text("$name · $value") }
-                Toggle(tr("Include optional files", "Добавить необязательные файлы"), all) { all = it }
-                Text(tr("Files for download", "Файлов для загрузки") + " • ${files.size}")
+                Toggle("Include optional files", all) { all = it }
+                Text("Files for download" + " • ${files.size}")
                 files.forEach { Text(it.path, style = MaterialTheme.typography.bodySmall) }
             } },
             confirmButton = { TextButton(onClick = {
@@ -122,8 +122,8 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
                     pack = null
                     pane = 1
                 }
-            }, enabled = files.isNotEmpty()) { Text(tr("Download files", "Скачать файлы")) } },
-            dismissButton = { TextButton(onClick = { pack = null }) { Text(tr("Close", "Закрыть")) } })
+            }, enabled = files.isNotEmpty()) { Text("Download files") } },
+            dismissButton = { TextButton(onClick = { pack = null }) { Text("Close") } })
     }
 }
 
@@ -140,19 +140,19 @@ private fun DownloadRow(vm: ResourceViewModel, entry: DownloadEntry) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(entry.name, style = MaterialTheme.typography.titleMedium)
             Text(when (state) {
-                WorkInfo.State.RUNNING -> tr("Downloading", "Загрузка") + " · $progress%"
-                WorkInfo.State.SUCCEEDED -> tr("Verified", "Хэш проверен")
+                WorkInfo.State.RUNNING -> "Downloading" + " · $progress%"
+                WorkInfo.State.SUCCEEDED -> "Verified"
                 WorkInfo.State.FAILED -> if (current?.outputData?.getString("error") == "integrity") {
-                    tr("File integrity check failed", "Файл не прошёл проверку целостности")
-                } else tr("Transfer failed", "Сбой загрузки")
-                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> tr("Queued", "В очереди")
-                else -> tr("Paused", "На паузе")
+                    "File integrity check failed"
+                } else "Transfer failed"
+                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Queued"
+                else -> "Paused"
             })
             if (state == WorkInfo.State.RUNNING) LinearProgressIndicator(progress = { progress / 100f }, Modifier.fillMaxWidth())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 when (state) {
                     WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
-                        TextButton(onClick = { vm.action { vm.transfers.pause(entry.id) } }) { Text(tr("Pause", "Пауза")) }
+                        TextButton(onClick = { vm.action { vm.transfers.pause(entry.id) } }) { Text("Pause") }
                     }
                     WorkInfo.State.SUCCEEDED -> {
                         val uri = {
@@ -160,16 +160,16 @@ private fun DownloadRow(vm: ResourceViewModel, entry: DownloadEntry) {
                             val file = context.filesDir.resolve("downloads/${entry.id}/$filename")
                             FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                         }
-                        TextButton(onClick = { vm.action { openFile(context, uri(), false) } }) { Text(tr("Open", "Открыть")) }
-                        TextButton(onClick = { vm.action { openFile(context, uri(), true) } }) { Text(tr("Share", "Поделиться")) }
+                        TextButton(onClick = { vm.action { openFile(context, uri(), false) } }) { Text("Open") }
+                        TextButton(onClick = { vm.action { openFile(context, uri(), true) } }) { Text("Share") }
                     }
-                    else -> TextButton(onClick = { vm.action { vm.transfers.resume(entry.id) } }) { Text(tr("Resume", "Продолжить")) }
+                    else -> TextButton(onClick = { vm.action { vm.transfers.resume(entry.id) } }) { Text("Resume") }
                 }
-                TextButton(onClick = { confirm = true }) { Text(tr("Remove", "Убрать")) }
+                TextButton(onClick = { confirm = true }) { Text("Remove") }
             }
         }
     }
-    if (confirm) ConfirmDialog(tr("Remove this download from the library?", "Убрать эту загрузку из библиотеки?"),
+    if (confirm) ConfirmDialog("Remove this download from the library?",
         close = { confirm = false }, proceed = {
             vm.action { vm.transfers.remove(entry.id) }
             confirm = false
@@ -202,6 +202,6 @@ private suspend fun sha512(context: Context, uri: Uri): String {
 @Composable
 fun ConfirmDialog(title: String, close: () -> Unit, proceed: () -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text(title) },
-        confirmButton = { TextButton(onClick = proceed) { Text(tr("Confirm", "Подтвердить")) } },
-        dismissButton = { TextButton(onClick = close) { Text(tr("Cancel", "Отмена")) } })
+        confirmButton = { TextButton(onClick = proceed) { Text("Confirm") } },
+        dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
 }

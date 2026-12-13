@@ -36,12 +36,11 @@ fun AccountScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String) 
     var pane by rememberSaveable { mutableIntStateOf(0) }
     var token by remember { mutableStateOf("") }
     ScreenColumn {
-        Text(tr("Account", "Аккаунт"), style = MaterialTheme.typography.headlineLarge)
+        Text("Account", style = MaterialTheme.typography.headlineLarge)
         if (!signedIn) {
-            Text(tr("Sign in with a Modrinth personal access token. Enable User read and the permissions you plan to use.",
-                "Войдите с персональным токеном Modrinth. Включите право User read и права для нужных функций."))
+            Text("Sign in with a Modrinth personal access token. Enable User read and the permissions you plan to use.")
             OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(tr("Personal access token", "Персональный токен")) }, visualTransformation = PasswordVisualTransformation())
+                label = { Text("Personal access token") }, visualTransformation = PasswordVisualTransformation())
             Button(enabled = token.isNotBlank() && !busy, onClick = {
                 val candidate = token.trim()
                 vm.action {
@@ -51,9 +50,9 @@ fun AccountScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String) 
                     vm.load(accountRequest, true)
                     NotificationSync.schedule(context, vm.settings.observe("sync", "off").first(), vm.settings.observe("wifi").first() == "true")
                 }
-            }) { Text(tr("Sign in", "Войти")) }
-            TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text(tr("Create a token on Modrinth", "Создать токен в Modrinth")) }
-            TextButton(onClick = { link("https://modrinth.com/auth/sign-in") }) { Text(tr("Sign in or register on Modrinth", "Войти или зарегистрироваться в Modrinth")) }
+            }) { Text("Sign in") }
+            TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text("Create a token on Modrinth") }
+            TextButton(onClick = { link("https://modrinth.com/auth/sign-in") }) { Text("Sign in or register on Modrinth") }
         } else Loaded(vm, accountRequest) { data ->
             val user = data.obj()
             val id = user.string("id")
@@ -70,12 +69,12 @@ fun AccountScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String) 
                         NotificationSync.schedule(context, "off", false)
                         pane = 0
                     }
-                }) { Text(tr("Sign out", "Выйти")) }
+                }) { Text("Sign out") }
             }
-            Button(onClick = { open("dashboard") }) { Text(tr("Creator dashboard", "Панель автора")) }
+            Button(onClick = { open("dashboard") }) { Text("Creator dashboard") }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(tr("Following", "Подписки"), tr("Collections", "Коллекции"), tr("Notifications", "Уведомления"),
-                    tr("Profile", "Профиль")).forEachIndexed { index, label ->
+                listOf("Following", "Collections", "Notifications",
+                    "Profile").forEachIndexed { index, label ->
                     FilterChip(pane == index, { pane = index }, label = { Text(label) })
                 }
             }
@@ -98,15 +97,15 @@ private fun EditProfile(vm: ResourceViewModel, user: JsonObject, open: (String) 
     var username by rememberSaveable(user) { mutableStateOf(user.string("username")) }
     var name by rememberSaveable(user) { mutableStateOf(user.string("name")) }
     var bio by rememberSaveable(user) { mutableStateOf(user.string("bio")) }
-    ImageButton(tr("Change avatar", "Изменить аватар")) { context, uri, extension ->
+    ImageButton("Change avatar") { context, uri, extension ->
         vm.action {
             vm.repository.write("PATCH", "v2/user/$id/icon?ext=$extension", body = uriBody(context, uri))
             vm.load(accountRequest, true)
         }
     }
-    Field(tr("Username", "Имя пользователя"), username) { username = it }
-    Field(tr("Display name", "Отображаемое имя"), name) { name = it }
-    Field(tr("Bio", "О себе"), bio, multiline = true) { bio = it }
+    Field("Username", username) { username = it }
+    Field("Display name", name) { name = it }
+    Field("Bio", bio, multiline = true) { bio = it }
     if (user.string("email").isNotBlank()) Text(user.string("email"))
     Button(enabled = username.isNotBlank(), onClick = {
         vm.action {
@@ -117,15 +116,15 @@ private fun EditProfile(vm: ResourceViewModel, user: JsonObject, open: (String) 
             })
             vm.load(accountRequest, true)
         }
-    }) { Text(tr("Save profile", "Сохранить профиль")) }
+    }) { Text("Save profile") }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        TextButton(onClick = { open("user/$id") }) { Text(tr("Public profile", "Публичный профиль")) }
+        TextButton(onClick = { open("user/$id") }) { Text("Public profile") }
         TextButton(onClick = { link("https://modrinth.com/settings/account") }) {
-            Text(tr("Email, login methods, security and privacy", "Почта, способы входа, безопасность и приватность"))
+            Text("Email, login methods, security and privacy")
         }
-        TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text(tr("Manage tokens", "Управление токенами")) }
+        TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text("Manage tokens") }
         TextButton(onClick = { link("https://modrinth.com/settings") }) {
-            Text(tr("Sessions and authorized applications", "Сессии и авторизованные приложения"))
+            Text("Sessions and authorized applications")
         }
         TextButton(onClick = { link("https://modrinth.com/plus") }) { Text("Modrinth+") }
         TextButton(onClick = { link("https://modrinth.com/hosting") }) { Text("Modrinth Hosting") }
@@ -144,7 +143,7 @@ fun FollowProject(vm: ResourceViewModel, id: String) {
                     vm.repository.write(if (following) "DELETE" else "POST", "v2/project/$id/follow")
                     vm.load(request, true)
                 }
-            }) { Text(if (following) tr("Unfollow", "Отписаться") else tr("Follow", "Подписаться")) }
+            }) { Text(if (following) "Unfollow" else "Follow") }
         }
     }
 }
@@ -155,14 +154,14 @@ private fun Inbox(vm: ResourceViewModel, id: String, open: (String) -> Unit, lin
     var type by rememberSaveable { mutableStateOf("") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-        Text(tr("Allow Android notifications", "Разрешить уведомления Android"))
+        Text("Allow Android notifications")
     }
-    TextButton(onClick = { vm.load(request, true) }) { Text(tr("Refresh inbox", "Обновить уведомления")) }
+    TextButton(onClick = { vm.load(request, true) }) { Text("Refresh inbox") }
     Loaded(vm, request) { response ->
         val notifications = response.arr().map { it.obj() }
-        OptionMenu(tr("Notification type", "Тип уведомлений"), type,
+        OptionMenu("Notification type", type,
             notifications.map { it.string("type") }.filter(String::isNotBlank).distinct()) { type = it }
-        if (notifications.isEmpty()) Text(tr("No notifications.", "Уведомлений нет."))
+        if (notifications.isEmpty()) Text("No notifications.")
         notifications.filter { type.isBlank() || type == it.string("type") }.forEach { item ->
             val itemId = item.string("id")
             Card(Modifier.fillMaxWidth()) {
@@ -186,25 +185,25 @@ private fun Inbox(vm: ResourceViewModel, id: String, open: (String) -> Unit, lin
                                         }
                                         vm.load(request, true)
                                     }
-                                }) { Text(if (accept) tr("Accept", "Принять") else tr("Decline", "Отклонить")) }
+                                }) { Text(if (accept) "Accept" else "Decline") }
                             }
                         }
                         val target = item.string("link")
                         if (target.isNotBlank()) TextButton(onClick = {
                             link(if (target.startsWith("https://")) target else "https://modrinth.com/" + target.trimStart('/'))
-                        }) { Text(tr("Open", "Открыть")) }
+                        }) { Text("Open") }
                         if (item.string("read") != "true") TextButton(onClick = {
                             vm.action {
                                 vm.repository.write("PATCH", "v2/notification/$itemId", buildJsonObject {})
                                 vm.load(request, true)
                             }
-                        }) { Text(tr("Mark read", "Прочитано")) }
+                        }) { Text("Mark read") }
                         TextButton(onClick = {
                             vm.action {
                                 vm.repository.write("DELETE", "v2/notification/$itemId")
                                 vm.load(request, true)
                             }
-                        }) { Text(tr("Delete", "Удалить")) }
+                        }) { Text("Delete") }
                     }
                 }
             }

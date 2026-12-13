@@ -79,11 +79,16 @@ class ResourceViewModel @Inject constructor(
 }
 
 @Composable
-fun Loaded(vm: ResourceViewModel, request: Request, content: @Composable (JsonElement) -> Unit) {
+fun remoteState(vm: ResourceViewModel, request: Request): Remote {
     val flow = remember(vm, request) { vm.observe(request) }
     val state by flow.collectAsStateWithLifecycle()
     LaunchedEffect(vm, request) { vm.load(request) }
-    when (val result = state) {
+    return state
+}
+
+@Composable
+fun Loaded(vm: ResourceViewModel, request: Request, content: @Composable (JsonElement) -> Unit) {
+    when (val result = remoteState(vm, request)) {
         Remote.Loading -> Loading()
         is Remote.Error -> Failure(result.error) { vm.load(request, true) }
         is Remote.Data -> content(result.value)

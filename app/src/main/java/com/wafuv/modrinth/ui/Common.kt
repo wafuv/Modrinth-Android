@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -23,12 +22,6 @@ import java.text.NumberFormat
 import java.util.Locale
 import java.io.IOException
 import kotlinx.serialization.json.*
-
-@Composable
-fun tr(en: String, ru: String): String {
-    val configuration = LocalConfiguration.current
-    return if (configuration.locales[0].language == "ru") ru else en
-}
 
 fun String.titleCase() = replaceFirstChar { it.titlecase(Locale.getDefault()) }
 fun Long.formatted(): String = NumberFormat.getIntegerInstance().format(this)
@@ -41,13 +34,13 @@ fun JsonObject.list(key: String) = get(key)?.arr().orEmpty()
 
 @Composable
 fun typeName(type: String) = when (type) {
-    "mod" -> tr("Mods", "Моды")
-    "modpack" -> tr("Modpacks", "Модпаки")
-    "resourcepack" -> tr("Resource packs", "Ресурспаки")
-    "datapack" -> tr("Data packs", "Датапаки")
-    "plugin" -> tr("Plugins", "Плагины")
-    "shader" -> tr("Shaders", "Шейдеры")
-    "" -> tr("All projects", "Все проекты")
+    "mod" -> "Mods"
+    "modpack" -> "Modpacks"
+    "resourcepack" -> "Resource packs"
+    "datapack" -> "Data packs"
+    "plugin" -> "Plugins"
+    "shader" -> "Shaders"
+    "" -> "All projects"
     else -> type.titleCase()
 }
 
@@ -104,23 +97,23 @@ fun Tag(text: String) {
 
 @Composable
 fun failureText(error: Throwable): String = when {
-    error is ApiFailure && error.code == 401 -> tr("Sign in with a valid token.", "Войдите с действующим токеном.")
-    error is ApiFailure && error.code == 403 -> tr("Your account or token lacks permission.", "У аккаунта или токена нет необходимых прав.")
-    error is ApiFailure && error.code == 404 -> tr("This item is missing or private.", "Объект не найден или скрыт.")
-    error is ApiFailure && error.code == 429 -> tr("Rate limit reached. Try again in ${error.retrySeconds}s.", "Лимит запросов. Повторите через ${error.retrySeconds} с.")
+    error is ApiFailure && error.code == 401 -> "Sign in with a valid token."
+    error is ApiFailure && error.code == 403 -> "Your account or token lacks permission."
+    error is ApiFailure && error.code == 404 -> "This item is missing or private."
+    error is ApiFailure && error.code == 429 -> "Rate limit reached. Try again in ${error.retrySeconds}s."
     error is ApiFailure -> {
         val detail = runCatching { Json.parseToJsonElement(error.detail.orEmpty()).obj().string("description") }.getOrNull()
-        detail?.takeIf(String::isNotBlank) ?: tr("Modrinth returned HTTP ${error.code}.", "Modrinth вернул HTTP ${error.code}.")
+        detail?.takeIf(String::isNotBlank) ?: "Modrinth returned HTTP ${error.code}."
     }
-    error is IOException -> tr("Cannot connect or read the requested data.", "Не удалось подключиться или прочитать данные.")
-    else -> error.localizedMessage ?: tr("Something went wrong.", "Что-то пошло не так.")
+    error is IOException -> "Cannot connect or read the requested data."
+    else -> error.localizedMessage ?: "Something went wrong."
 }
 
 @Composable
 fun Failure(error: Throwable, retry: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(failureText(error), color = MaterialTheme.colorScheme.error)
-        OutlinedButton(onClick = retry) { Text(tr("Retry", "Повторить")) }
+        OutlinedButton(onClick = retry) { Text("Retry") }
     }
 }
 

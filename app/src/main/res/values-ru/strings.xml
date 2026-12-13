@@ -1,6 +1,0 @@
-<resources>
-    <string name="downloads_channel">Загрузки</string>
-    <string name="notifications_channel">Уведомления Modrinth</string>
-    <string name="updates_channel">Обновления проектов</string>
-    <string name="widget_popular">Популярное на Modrinth</string>
-</resources>

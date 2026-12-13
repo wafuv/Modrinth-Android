@@ -18,10 +18,10 @@ fun WatchDialog(vm: ResourceViewModel, project: Project, close: () -> Unit) {
     var loader by rememberSaveable { mutableStateOf("") }
     val watches by remember { vm.local.watches() }.collectAsStateWithLifecycle(emptyList())
     val context = LocalContext.current
-    AlertDialog(onDismissRequest = close, title = { Text(tr("Track compatible updates", "Следить за совместимыми версиями")) },
+    AlertDialog(onDismissRequest = close, title = { Text("Track compatible updates") },
         text = { Column {
-            OptionMenu(tr("Game version", "Версия игры"), game, project.gameVersions, { game = it }, false)
-            OptionMenu(tr("Loader", "Загрузчик"), loader, project.loaders, { loader = it }, false)
+            OptionMenu("Game version", game, project.gameVersions, { game = it }, false)
+            OptionMenu("Loader", loader, project.loaders, { loader = it }, false)
             watches.filter { it.project == project.id }.forEach { tracked ->
                 TextButton(onClick = { vm.action { vm.local.removeWatch(tracked.key) } }) {
                     Text("×  ${tracked.game} · ${tracked.loader}")
@@ -37,6 +37,6 @@ fun WatchDialog(vm: ResourceViewModel, project: Project, close: () -> Unit) {
                 UpdateWatch.schedule(context, vm.settings.observe("wifi").first() == "true")
                 close()
             }
-        }) { Text(tr("Track", "Следить")) } },
-        dismissButton = { TextButton(onClick = close) { Text(tr("Close", "Закрыть")) } })
+        }) { Text("Track") } },
+        dismissButton = { TextButton(onClick = close) { Text("Close") } })
 }

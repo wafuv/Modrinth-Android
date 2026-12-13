@@ -1,6 +1,8 @@
 package com.wafuv.modrinth.ui
 
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,12 +14,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import com.wafuv.modrinth.domain.modrinthRoute
 
-private data class Destination(val route: String, val symbol: String, val en: String, val ru: String)
+private data class Destination(val route: String, val symbol: String, val label: String)
 private val destinations = listOf(
-    Destination("discover", "⌕", "Discover", "Каталог"),
-    Destination("library", "☆", "Library", "Библиотека"),
-    Destination("account", "◉", "Account", "Аккаунт"),
-    Destination("settings", "⚙", "Settings", "Настройки"),
+    Destination("discover", "⌕", "Discover"),
+    Destination("library", "☆", "Library"),
+    Destination("account", "◉", "Account"),
+    Destination("settings", "⚙", "Settings"),
 )
 
 @Composable
@@ -42,14 +44,14 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = { if (!isRoot) Surface {
-                TextButton(onClick = { nav.popBackStack() }) { Text("‹  " + tr("Back", "Назад")) }
+                TextButton(onClick = { nav.popBackStack() }) { Text("‹  " + "Back") }
             } },
             bottomBar = {
                 if (isRoot && !wide) NavigationBar {
                     destinations.forEach { destination ->
                         NavigationBarItem(route == destination.route, { nav.select(destination.route) },
                             icon = { Text(destination.symbol, style = MaterialTheme.typography.titleLarge) },
-                            label = { Text(tr(destination.en, destination.ru)) })
+                            label = { Text(destination.label) })
                     }
                 }
             },
@@ -59,10 +61,16 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                     destinations.forEach { destination ->
                         NavigationRailItem(route == destination.route, { nav.select(destination.route) },
                             icon = { Text(destination.symbol, style = MaterialTheme.typography.titleLarge) },
-                            label = { Text(tr(destination.en, destination.ru)) })
+                            label = { Text(destination.label) })
                     }
                 }
-                NavHost(nav, startDestination = "discover", modifier = Modifier.weight(1f)) {
+                NavHost(
+                    nav,
+                    startDestination = "discover",
+                    modifier = Modifier.weight(1f),
+                    enterTransition = { EnterTransition.None },
+                    exitTransition = { ExitTransition.None },
+                ) {
                     composable("discover") { Discover(hiltViewModel(), navigate) }
                     composable("project/{id}") { ProjectScreen(hiltViewModel(), it.arguments!!.getString("id")!!, navigate, link) }
                     composable("privateProject/{id}") {

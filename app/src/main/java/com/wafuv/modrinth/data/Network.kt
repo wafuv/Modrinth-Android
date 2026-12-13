@@ -121,23 +121,22 @@ class ModrinthRepository @Inject constructor(
             return@withContext json.parseToJsonElement(readGet(endpoint, query, token))
         }
         val key = endpoint + json.encodeToString<Map<String, String>>(query.toSortedMap())
-        val result = locks[(key.hashCode() % locks.size).absoluteValue].withLock {
+        locks[(key.hashCode() % locks.size).absoluteValue].withLock {
             val cached = local.cached(key)
             if (!force && cached != null && System.currentTimeMillis() - cached.stored < 300_000L) {
-                return@withLock cached.body
+                return@withLock json.parseToJsonElement(cached.body)
             }
             try {
                 val response = readGet(endpoint, query, null)
-                json.parseToJsonElement(response)
+                val parsed = json.parseToJsonElement(response)
                 local.cache(CachedResponse(key, response, System.currentTimeMillis()))
                 local.trimCache()
-                response
+                parsed
             } catch (error: IOException) {
                 if (error is ApiFailure && error.code in 400..499 && error.code != 429) throw error
-                cached?.body ?: throw error
+                cached?.let { json.parseToJsonElement(it.body) } ?: throw error
             }
         }
-        json.parseToJsonElement(result)
     }
 
     suspend fun write(method: String, path: String, payload: JsonElement? = null, body: RequestBody? = null, invalidateCache: Boolean = true): String = withContext(Dispatchers.IO) {

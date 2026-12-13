@@ -23,13 +23,13 @@ fun ProjectEditor(vm: ResourceViewModel, id: String, open: (String) -> Unit, lin
     val request = Request("v2/project/$id", true)
     var pane by rememberSaveable { mutableIntStateOf(0) }
     ScreenColumn {
-        Text(if (newProject) tr("New project", "Новый проект") else tr("Edit project", "Редактирование проекта"),
+        Text(if (newProject) "New project" else "Edit project",
             style = MaterialTheme.typography.headlineMedium)
         if (newProject) ProjectForm(vm, null, open, link) else Loaded(vm, request) { response ->
             val project = response.obj()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(tr("Details", "Описание"), tr("Gallery", "Галерея"),
-                    tr("Versions", "Версии"), tr("Team", "Команда")).forEachIndexed { index, label ->
+                listOf("Details", "Gallery",
+                    "Versions", "Team").forEachIndexed { index, label ->
                     FilterChip(pane == index, { pane = index }, label = { Text(label) })
                 }
             }
@@ -76,40 +76,40 @@ private fun ProjectForm(vm: ResourceViewModel, project: JsonObject?, open: (Stri
     var icon by rememberSaveable(id) { mutableStateOf("") }
     var imageIds by rememberSaveable(id) { mutableStateOf<List<String>>(emptyList()) }
     val busy by vm.actionBusy.collectAsStateWithLifecycle()
-    Field(tr("Title", "Название"), title) { title = it }
+    Field("Title", title) { title = it }
     Field("Slug", slug) { slug = it }
-    Field(tr("Summary", "Краткое описание"), description) { description = it }
-    if (isNew) OptionMenu(tr("Project type", "Тип проекта"), type, listOf("mod", "modpack"), { type = it }, false)
-    Field(tr("Categories separated by commas", "Категории через запятую"), categories) { categories = it }
+    Field("Summary", description) { description = it }
+    if (isNew) OptionMenu("Project type", type, listOf("mod", "modpack"), { type = it }, false)
+    Field("Categories separated by commas", categories) { categories = it }
     Loaded(vm, Request("v2/tag/category")) { tags ->
         Chips(tags.arr().map { it.obj() }.filter { it.string("project_type") == type }.map { it.string("name") },
             csvValues(categories).toSet()) { categories = it.joinToString(", ") }
     }
     val sides = listOf("required", "optional", "unsupported", "unknown")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OptionMenu(tr("Client", "Клиент") + " • $client", "", sides, { client = it }, false)
-        OptionMenu(tr("Server", "Сервер") + " • $server", "", sides, { server = it }, false)
+        OptionMenu("Client" + " • $client", "", sides, { client = it }, false)
+        OptionMenu("Server" + " • $server", "", sides, { server = it }, false)
     }
-    Field(tr("License identifier", "Идентификатор лицензии"), license) { license = it }
-    Field(tr("License URL", "Ссылка на лицензию"), licenseUrl) { licenseUrl = it }
-    Field(tr("Issues URL", "Ссылка на баг-трекер"), issues) { issues = it }
-    Field(tr("Source URL", "Ссылка на исходники"), source) { source = it }
-    Field(tr("Wiki URL", "Ссылка на вики"), wiki) { wiki = it }
-    Field(tr("Discord URL", "Ссылка на Discord"), discord) { discord = it }
-    Field(tr("Donations, one platform ID and URL per line", "Донаты, ID площадки и URL на каждой строке"), donations, true) { donations = it }
-    if (isNew) ImageButton(tr("Choose icon", "Выбрать иконку")) { _, uri, _ -> icon = uri.toString() }
-    if (icon.isNotBlank()) AsyncImage(Uri.parse(icon), tr("Project icon", "Иконка проекта"), Modifier.size(64.dp))
+    Field("License identifier", license) { license = it }
+    Field("License URL", licenseUrl) { licenseUrl = it }
+    Field("Issues URL", issues) { issues = it }
+    Field("Source URL", source) { source = it }
+    Field("Wiki URL", wiki) { wiki = it }
+    Field("Discord URL", discord) { discord = it }
+    Field("Donations, one platform ID and URL per line", donations, true) { donations = it }
+    if (isNew) ImageButton("Choose icon") { _, uri, _ -> icon = uri.toString() }
+    if (icon.isNotBlank()) AsyncImage(Uri.parse(icon), "Project icon", Modifier.size(64.dp))
     if (!isNew) {
-        OptionMenu(tr("Status", "Статус"), status,
+        OptionMenu("Status", status,
             listOf(status, "draft", "processing", "approved", "unlisted", "archived", "private").filter(String::isNotBlank), { status = it }, false)
-        ImageButton(tr("Change icon", "Изменить иконку")) { context, uri, extension ->
+        ImageButton("Change icon") { context, uri, extension ->
             vm.action {
                 vm.repository.write("PATCH", "v2/project/$id/icon?ext=$extension", body = uriBody(context, uri))
                 vm.load(Request("v2/project/$id", true), true)
             }
         }
     }
-    ImageButton(tr("Insert an image in Markdown", "Вставить изображение в Markdown")) { imageContext, uri, extension ->
+    ImageButton("Insert an image in Markdown") { imageContext, uri, extension ->
         vm.action {
             val association = if (id.isBlank()) "" else "&project_id=$id"
             val raw = vm.repository.write("POST", "v3/image?ext=$extension&context=project$association",
@@ -120,7 +120,7 @@ private fun ProjectForm(vm: ResourceViewModel, project: JsonObject?, open: (Stri
             body += "\n\n![](${image.string("url")})\n"
         }
     }
-    Toggle(tr("Markdown preview", "Предпросмотр Markdown"), preview) { preview = it }
+    Toggle("Markdown preview", preview) { preview = it }
     if (preview) Markdown(body, link) else Field("Markdown", body, true) { body = it }
     Button(enabled = !busy && title.isNotBlank() && slug.isNotBlank() && description.isNotBlank() && license.isNotBlank(), onClick = {
         vm.action {
@@ -168,9 +168,9 @@ private fun ProjectForm(vm: ResourceViewModel, project: JsonObject?, open: (Stri
                 open("privateProject/$id")
             }
         }
-    }) { Text(tr("Save project", "Сохранить проект")) }
-    if (!isNew) TextButton(onClick = { delete = true }) { Text(tr("Delete project", "Удалить проект"), color = MaterialTheme.colorScheme.error) }
-    if (delete) ConfirmDialog(tr("Permanently delete this project?", "Удалить проект без возможности восстановления?"),
+    }) { Text("Save project") }
+    if (!isNew) TextButton(onClick = { delete = true }) { Text("Delete project", color = MaterialTheme.colorScheme.error) }
+    if (delete) ConfirmDialog("Permanently delete this project?",
         close = { delete = false }, proceed = {
             vm.action {
                 vm.repository.write("DELETE", "v2/project/$id")
@@ -185,7 +185,7 @@ private fun GalleryEditor(vm: ResourceViewModel, project: JsonObject, reload: ()
     val path = "v2/project/${project.string("id")}/gallery"
     var edit by remember { mutableStateOf<JsonObject?>(null) }
     var remove by remember { mutableStateOf<String?>(null) }
-    ImageButton(tr("Upload gallery image", "Загрузить изображение")) { context, uri, ext ->
+    ImageButton("Upload gallery image") { context, uri, ext ->
         vm.action {
             vm.repository.write("POST", "$path?ext=$ext&featured=false", body = uriBody(context, uri))
             reload()
@@ -199,8 +199,8 @@ private fun GalleryEditor(vm: ResourceViewModel, project: JsonObject, reload: ()
                 AsyncImage(url, item.string("title"), Modifier.fillMaxWidth().height(166.dp))
                 Text(item.string("title"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = { edit = item }) { Text(tr("Edit", "Изменить")) }
-                    TextButton(onClick = { remove = url }) { Text(tr("Delete", "Удалить")) }
+                    TextButton(onClick = { edit = item }) { Text("Edit") }
+                    TextButton(onClick = { remove = url }) { Text("Delete") }
                 }
             }
         }
@@ -210,12 +210,12 @@ private fun GalleryEditor(vm: ResourceViewModel, project: JsonObject, reload: ()
         var description by remember(item) { mutableStateOf(item.string("description")) }
         var order by remember(item) { mutableStateOf(item.string("ordering")) }
         var featured by remember(item) { mutableStateOf(item.string("featured") == "true") }
-        AlertDialog(onDismissRequest = { edit = null }, title = { Text(tr("Edit image", "Изменить изображение")) },
+        AlertDialog(onDismissRequest = { edit = null }, title = { Text("Edit image") },
             text = { Column {
-                Field(tr("Title", "Заголовок"), title) { title = it }
-                Field(tr("Description", "Описание"), description) { description = it }
-                Field(tr("Order", "Порядок"), order) { order = it }
-                Toggle(tr("Featured", "Главное"), featured) { featured = it }
+                Field("Title", title) { title = it }
+                Field("Description", description) { description = it }
+                Field("Order", order) { order = it }
+                Toggle("Featured", featured) { featured = it }
                 ActionStatus(vm)
             } },
             confirmButton = { TextButton(onClick = {
@@ -227,11 +227,11 @@ private fun GalleryEditor(vm: ResourceViewModel, project: JsonObject, reload: ()
                     reload()
                     edit = null
                 }
-            }) { Text(tr("Save", "Сохранить")) } },
-            dismissButton = { TextButton(onClick = { edit = null }) { Text(tr("Cancel", "Отмена")) } })
+            }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { edit = null }) { Text("Cancel") } })
     }
     remove?.let { url ->
-        ConfirmDialog(tr("Delete this image?", "Удалить изображение?"), close = { remove = null }, proceed = {
+        ConfirmDialog("Delete this image?", close = { remove = null }, proceed = {
             vm.action {
                 vm.repository.write("DELETE", "$path?url=${Uri.encode(url)}")
                 reload()

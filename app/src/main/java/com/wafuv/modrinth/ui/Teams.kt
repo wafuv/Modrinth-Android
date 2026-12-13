@@ -17,7 +17,7 @@ fun TeamEditor(vm: ResourceViewModel, team: String, open: (String) -> Unit, orga
     var invite by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<JsonObject?>(null) }
     var confirmation by remember { mutableStateOf<Pair<String, String>?>(null) }
-    Field(tr("Username to invite", "Пользователь для приглашения"), invite) { invite = it }
+    Field("Username to invite", invite) { invite = it }
     OutlinedButton(enabled = invite.isNotBlank(), onClick = {
         vm.action {
             val userId = vm.repository.get("v2/user/${invite.trim()}").obj().string("id")
@@ -25,7 +25,7 @@ fun TeamEditor(vm: ResourceViewModel, team: String, open: (String) -> Unit, orga
             invite = ""
             vm.load(request, true)
         }
-    }) { Text(tr("Invite", "Пригласить")) }
+    }) { Text("Invite") }
     Loaded(vm, Request("v2/user", true)) { user ->
         val self = user.obj().string("id")
         Loaded(vm, request) { response ->
@@ -35,7 +35,7 @@ fun TeamEditor(vm: ResourceViewModel, team: String, open: (String) -> Unit, orga
                 val id = person.string("id")
                 val pending = member.string("accepted") == "false"
                 val owner = member.string("is_owner") == "true"
-                Person(person, member.string("role") + if (pending) " · " + tr("Pending", "Ожидает") else "", open)
+                Person(person, member.string("role") + if (pending) " · " + "Pending" else "", open)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (id == self && pending) {
                         TextButton(onClick = {
@@ -43,19 +43,19 @@ fun TeamEditor(vm: ResourceViewModel, team: String, open: (String) -> Unit, orga
                                 vm.repository.write("POST", "v3/team/$team/join")
                                 vm.load(request, true)
                             }
-                        }) { Text(tr("Accept invitation", "Принять приглашение")) }
+                        }) { Text("Accept invitation") }
                     }
                     if (id != self && !owner) {
-                        TextButton(onClick = { editing = member }) { Text(tr("Permissions", "Права")) }
+                        TextButton(onClick = { editing = member }) { Text("Permissions") }
                         if (!pending) TextButton(onClick = { confirmation = "owner" to id }) {
-                            Text(tr("Transfer ownership", "Передать владение"))
+                            Text("Transfer ownership")
                         }
                     }
                     if (!owner) TextButton(onClick = { confirmation = "delete" to id }) {
                         Text(when {
-                            id == self && pending -> tr("Decline", "Отклонить")
-                            id == self -> tr("Leave", "Выйти")
-                            else -> tr("Remove", "Удалить")
+                            id == self && pending -> "Decline"
+                            id == self -> "Leave"
+                            else -> "Remove"
                         })
                     }
                 }
@@ -69,24 +69,24 @@ fun TeamEditor(vm: ResourceViewModel, team: String, open: (String) -> Unit, orga
         var orgPermissions by remember(member) { mutableStateOf(member.string("organization_permissions")) }
         var split by remember(member) { mutableStateOf(member.string("payouts_split")) }
         val permissionLabels = listOf(
-            tr("Upload versions", "Загружать версии"), tr("Delete versions", "Удалять версии"),
-            tr("Edit details", "Менять детали"), tr("Edit description", "Менять описание"),
-            tr("Manage invitations", "Управлять приглашениями"), tr("Remove members", "Удалять участников"),
-            tr("Edit members", "Менять права"), tr("Delete project", "Удалять проект"),
-            tr("View analytics", "Смотреть аналитику"), tr("View payouts", "Смотреть выплаты"),
+            "Upload versions", "Delete versions",
+            "Edit details", "Edit description",
+            "Manage invitations", "Remove members",
+            "Edit members", "Delete project",
+            "View analytics", "View payouts",
         )
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text(tr("Edit member", "Изменить участника")) },
+        AlertDialog(onDismissRequest = { editing = null }, title = { Text("Edit member") },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                Field(tr("Role", "Роль"), role) { role = it }
+                Field("Role", role) { role = it }
                 permissionLabels.forEachIndexed { index, label ->
                     val bit = 1L shl index
                     Toggle(label, (permissions and bit) != 0L) { checked ->
                         permissions = if (checked) permissions or bit else permissions and bit.inv()
                     }
                 }
-                if (organization) Field(tr("Organization permissions (bitmask)", "Права организации (битовая маска)"),
+                if (organization) Field("Organization permissions (bitmask)",
                     orgPermissions) { orgPermissions = it }
-                else Field(tr("Payout share", "Доля дохода"), split) { split = it }
+                else Field("Payout share", split) { split = it }
                 ActionStatus(vm)
             } },
             confirmButton = { TextButton(onClick = {
@@ -100,12 +100,12 @@ fun TeamEditor(vm: ResourceViewModel, team: String, open: (String) -> Unit, orga
                     vm.load(request, true)
                     editing = null
                 }
-            }) { Text(tr("Save", "Сохранить")) } },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(tr("Cancel", "Отмена")) } })
+            }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } })
     }
     confirmation?.let { (method, user) ->
-        ConfirmDialog(if (method == "owner") tr("Transfer team ownership?", "Передать владение командой?")
-            else tr("Remove this membership?", "Удалить участие в команде?"), close = { confirmation = null }, proceed = {
+        ConfirmDialog(if (method == "owner") "Transfer team ownership?"
+            else "Remove this membership?", close = { confirmation = null }, proceed = {
             vm.action {
                 if (method == "owner") vm.repository.write("PATCH", "v3/team/$team/owner", buildJsonObject { put("user_id", user) })
                 else vm.repository.write("DELETE", "$endpoint/$user")
@@ -121,15 +121,15 @@ fun Organizations(vm: ResourceViewModel, user: String, open: (String) -> Unit) {
     val request = Request("v3/user/$user/organizations", true)
     var selected by rememberSaveable { mutableStateOf("") }
     if (selected.isNotEmpty()) {
-        TextButton(onClick = { selected = ""; vm.load(request, true) }) { Text(tr("Back to organizations", "К списку организаций")) }
+        TextButton(onClick = { selected = ""; vm.load(request, true) }) { Text("Back to organizations") }
         if (selected == "new") OrganizationForm(vm, null, open) { selected = ""; vm.load(request, true) }
         else Loaded(vm, Request("v3/organization/$selected", true)) { raw ->
             OrganizationForm(vm, raw.obj(), open) { selected = ""; vm.load(request, true) }
         }
     } else {
-        Button(onClick = { selected = "new" }) { Text(tr("New organization", "Новая организация")) }
+        Button(onClick = { selected = "new" }) { Text("New organization") }
         Loaded(vm, request) { data ->
-            if (data.arr().isEmpty()) Text(tr("No organizations.", "Организаций пока нет."))
+            if (data.arr().isEmpty()) Text("No organizations.")
             data.arr().forEach { raw ->
                 val org = raw.obj()
                 ProjectTile(org.string("name"), org.string("description"), org.string("icon_url"), {
@@ -154,17 +154,17 @@ private fun OrganizationForm(vm: ResourceViewModel, org: JsonObject?, open: (Str
     var pane by rememberSaveable(id) { mutableIntStateOf(0) }
     if (id.isNotBlank()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(tr("Details", "Описание"), tr("Projects", "Проекты"), tr("Team", "Команда")).forEachIndexed { index, label ->
+            listOf("Details", "Projects", "Team").forEachIndexed { index, label ->
                 FilterChip(pane == index, { pane = index }, label = { Text(label) })
             }
         }
     }
     when (pane) {
         0 -> {
-            Field(tr("Name", "Название"), name) { name = it }
+            Field("Name", name) { name = it }
             Field("Slug", slug) { slug = it }
-            Field(tr("Description", "Описание"), description, true) { description = it }
-            if (id.isNotBlank()) ImageButton(tr("Change icon", "Изменить иконку")) { context, uri, extension ->
+            Field("Description", description, true) { description = it }
+            if (id.isNotBlank()) ImageButton("Change icon") { context, uri, extension ->
                 vm.action {
                     vm.repository.write("PATCH", "$endpoint/icon?ext=$extension", body = uriBody(context, uri))
                     vm.load(Request(endpoint, true), true)
@@ -177,36 +177,36 @@ private fun OrganizationForm(vm: ResourceViewModel, org: JsonObject?, open: (Str
                     })
                     done()
                 }
-            }) { Text(tr("Save", "Сохранить")) }
+            }) { Text("Save") }
             if (id.isNotBlank()) {
-                TextButton(onClick = { open("organization/$id") }) { Text(tr("Public page", "Публичная страница")) }
-                TextButton(onClick = { delete = true }) { Text(tr("Delete organization", "Удалить организацию")) }
+                TextButton(onClick = { open("organization/$id") }) { Text("Public page") }
+                TextButton(onClick = { delete = true }) { Text("Delete organization") }
             }
         }
         1 -> {
             val request = Request("$endpoint/projects", true)
-            Field(tr("Project ID or slug", "ID или slug проекта"), addProject) { addProject = it }
+            Field("Project ID or slug", addProject) { addProject = it }
             Button(enabled = addProject.isNotBlank(), onClick = {
                 vm.action {
                     vm.repository.write("POST", request.path, buildJsonObject { put("project_id", addProject.trim()) })
                     addProject = ""
                     vm.load(request, true)
                 }
-            }) { Text(tr("Add project", "Добавить проект")) }
+            }) { Text("Add project") }
             Loaded(vm, request) { response ->
                 response.arr().forEach { raw ->
                     val project = raw.obj()
                     Text(project.string("title"), style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = { open("privateProject/${project.string("id")}") }) { Text(tr("Open", "Открыть")) }
+                    TextButton(onClick = { open("privateProject/${project.string("id")}") }) { Text("Open") }
                     TextButton(onClick = { transfer = project.string("id"); newOwner = "" }) {
-                        Text(tr("Remove from organization", "Вывести из организации"))
+                        Text("Remove from organization")
                     }
                 }
             }
             if (transfer.isNotBlank()) AlertDialog(onDismissRequest = { transfer = "" },
-                title = { Text(tr("Transfer project to a member", "Передать проект участнику")) },
+                title = { Text("Transfer project to a member") },
                 text = { Column {
-                    Field(tr("New owner's username", "Имя нового владельца"), newOwner) { newOwner = it }
+                    Field("New owner's username", newOwner) { newOwner = it }
                     ActionStatus(vm)
                 } },
                 confirmButton = { TextButton(enabled = newOwner.isNotBlank(), onClick = {
@@ -216,12 +216,12 @@ private fun OrganizationForm(vm: ResourceViewModel, org: JsonObject?, open: (Str
                         transfer = ""
                         vm.load(request, true)
                     }
-                }) { Text(tr("Confirm", "Подтвердить")) } },
-                dismissButton = { TextButton(onClick = { transfer = "" }) { Text(tr("Cancel", "Отмена")) } })
+                }) { Text("Confirm") } },
+                dismissButton = { TextButton(onClick = { transfer = "" }) { Text("Cancel") } })
         }
         2 -> org?.string("team_id")?.takeIf(String::isNotBlank)?.let { TeamEditor(vm, it, open, true) }
     }
-    if (delete) ConfirmDialog(tr("Permanently delete this organization?", "Удалить организацию без возможности восстановления?"),
+    if (delete) ConfirmDialog("Permanently delete this organization?",
         close = { delete = false }, proceed = {
             vm.action { vm.repository.write("DELETE", endpoint); delete = false; done() }
         })

@@ -1,7 +1,7 @@
 package com.wafuv.modrinth.ui
 
-import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.text.SpannableString
 import android.widget.TextView
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -21,6 +21,8 @@ import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.AsyncDrawable
 import io.noties.markwon.image.AsyncDrawableLoader
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private class InlineImages(private val view: TextView, private val scope: CoroutineScope) : AsyncDrawableLoader() {
     private val jobs = mutableMapOf<AsyncDrawable, Job>()
@@ -28,7 +30,8 @@ private class InlineImages(private val view: TextView, private val scope: Corout
         if (jobs[drawable]?.isActive == true || !drawable.destination.startsWith("https://")) return
         jobs[drawable] = scope.launch {
             try {
-                val request = ImageRequest.Builder(view.context).data(drawable.destination).size(1000).build()
+                val size = view.width.takeIf { it > 0 }?.coerceAtMost(1000) ?: 1000
+                val request = ImageRequest.Builder(view.context).data(drawable.destination).size(size).build()
                 val result = SingletonImageLoader.get(view.context).execute(request)
                 if (result is SuccessResult && drawable.isAttached) {
                     drawable.setResult(result.image.asDrawable(view.resources))
@@ -47,6 +50,13 @@ private val disclosure = Regex("""<details[^>]*>\s*<summary[^>]*>(.*?)</summary>
     setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 private val youtube = Regex("""<iframe[^>]+src=["'](https://(?:www\.)?youtube(?:-nocookie)?\.com/embed/[^"']+)["'][^>]*>\s*</iframe>""",
     RegexOption.IGNORE_CASE)
+private val htmlTag = Regex("<[^>]+>")
+
+private class MarkdownRender(val markwon: Markwon) {
+    val lock = Mutex()
+    var source: String? = null
+    var job: Job? = null
+}
 
 @Composable
 fun Markdown(source: String, link: (String) -> Unit) {
@@ -68,7 +78,7 @@ fun Markdown(source: String, link: (String) -> Unit) {
             else {
                 var expanded by remember { mutableStateOf(false) }
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text((if (expanded) "▾ " else "▸ ") + summary.replace(Regex("<[^>]+>"), ""))
+                    Text((if (expanded) "▾ " else "▸ ") + summary.replace(htmlTag, ""))
                 }
                 if (expanded) MarkdownText(text, link)
             }
@@ -89,7 +99,7 @@ private fun MarkdownText(source: String, link: (String) -> Unit) {
                 textSize = 16f
                 setLineSpacing(3f, 1f)
                 val loader = InlineImages(this, scope)
-                tag = Markwon.builder(context).usePlugin(HtmlPlugin.create())
+                val markwon = Markwon.builder(context).usePlugin(HtmlPlugin.create())
                     .usePlugin(object : AbstractMarkwonPlugin() {
                         override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
                             builder.asyncDrawableLoader(loader)
@@ -99,14 +109,28 @@ private fun MarkdownText(source: String, link: (String) -> Unit) {
                             }
                         }
                     }).build()
+                tag = MarkdownRender(markwon)
             }
         },
         update = { view ->
             view.setTextColor(textColor)
             view.setLinkTextColor(linkColor)
-            if (view.getTag(android.R.id.text1) != source) {
-                view.setTag(android.R.id.text1, source)
-                (view.tag as Markwon).setMarkdown(view, source)
+            val render = view.tag as MarkdownRender
+            if (render.source != source) {
+                render.source = source
+                render.job?.cancel()
+                render.job = scope.launch {
+                    val styled = try {
+                        withContext(Dispatchers.Default) {
+                            render.lock.withLock { render.markwon.toMarkdown(source) }
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: RuntimeException) {
+                        SpannableString(source)
+                    }
+                    render.markwon.setParsedMarkdown(view, styled)
+                }
             }
         },
     )

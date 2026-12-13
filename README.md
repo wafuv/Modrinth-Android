@@ -1,12 +1,18 @@
-# Modrinth Client для Android
+# Modrinth Client for Android
 
-Неофициальный клиент Modrinth. Нативный интерфейс Kotlin и Jetpack Compose, Android 8.0 и новее. Тёмная тема включена по умолчанию. **made by wafuv**
+An unofficial Modrinth client with a native Kotlin and Jetpack Compose interface. It runs on Android 8.0 and later and defaults to the dark theme.
 
-## Сборка
+**made by wafuv**
 
-Откройте корневую папку в Android Studio с поддержкой Android 17 (API 37). Установите Android SDK Platform 37 и Build Tools 36.0.0. Для сборки подходит JDK 17 или 21. Если SDK установлен вне стандартной папки, укажите его в Android Studio или через `ANDROID_HOME`.
+## Installation
 
-Запустите команды из PowerShell.
+Download the signed APK from [GitHub Releases](https://github.com/wafuv/Modrinth-Android/releases). For an installation over ADB, run `adb install Modrinth-Client-1.0.0.apk`.
+
+## Building
+
+Open the project root in Android Studio with Android 17 (API 37) support. Install SDK Platform 37 and Build Tools 36.0.0. Use JDK 17 or 21. If your SDK is in a custom location, set it in Android Studio or through `ANDROID_HOME`.
+
+Run these commands from PowerShell.
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
@@ -14,52 +20,55 @@
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-В macOS и Linux замените `.\gradlew.bat` на `./gradlew`. Команда `connectedDebugAndroidTest` требует эмулятор или подключённое устройство с включённым ADB. Для сборки APK инструментальных тестов без устройства используйте `:app:assembleDebugAndroidTest`.
+On macOS and Linux, use `./gradlew`. Connect a device with ADB enabled or start an emulator to run `connectedDebugAndroidTest`. Use `:app:assembleDebugAndroidTest` to build the instrumentation APK without a device.
 
-Отладочный APK появляется в `app/build/outputs/apk/debug/app-debug.apk`. Для установки можно запустить `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Для подписанного release APK используйте **Build → Generate Signed App Bundle or APK** и свой ключ. Release-конфигурация включает R8 и удаление неиспользуемых ресурсов.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. To produce an optimized release candidate, run `:app:assembleRelease`. The release variant enables R8 and resource shrinking. To sign an APK in Android Studio, use **Build → Generate Signed App Bundle or APK** with your release keystore.
 
 ## GitHub Actions
 
-При push, открытии pull request и ручном запуске workflow **Android CI** собирает debug APK, проверяет lint и запускает JVM-тесты и инструментальные тесты на Android 15. APK и отчёты доступны в артефактах запуска.
+**Android CI** builds the debug APK, runs lint and JVM tests, and runs instrumented tests on Android 15. The APK and reports are available as workflow artifacts. Enable **Build and verify the optimized release APK** when running the workflow manually to build a release candidate and check that it launches on the emulator. Public releases use a separate signing key kept outside the repository.
 
-## Структура
+## Project structure
 
-- `app/src/main/java/com/wafuv/modrinth/data` — Modrinth API, Retrofit, кэш Room, DataStore, зашифрованное хранилище PAT и RSS.
-- `domain` — модели каталога, фасеты, источник страниц Paging 3, переходы по ссылкам, парсер `.mrpack`.
-- `ui` — экраны Compose, навигация, ViewModel и формы.
-- `di` — зависимости Hilt.
-- `work` — задания WorkManager для загрузки, отправки версий, уведомлений, отслеживания обновлений и виджета.
-- `app/src/test` и `app/src/androidTest` — модульные и инструментальные проверки.
+- `data` contains the Modrinth client, Retrofit, the Room cache, DataStore, encrypted PAT storage and RSS support.
+- `domain` contains catalog models, search facets, Paging 3, deep link routing and the `.mrpack` parser.
+- `ui` contains the Compose screens, navigation, ViewModels and forms.
+- `di` contains Hilt dependency bindings.
+- `work` contains WorkManager jobs for downloads, version uploads, notifications, update tracking and the widget.
+- `app/src/test` and `app/src/androidTest` contain JVM and instrumented tests.
 
-## Возможности
+The application packages are under `app/src/main/java/com/wafuv/modrinth`.
 
-- Поиск по шести типам проектов, сортировка, фильтры, пресеты и история, каталог с пагинацией и кэшем. Фильтр наличия галереи применяется к результатам поиска на устройстве.
-- Проекты, галерея с масштабированием, версии, зависимости, журнал изменений и сравнение версий, профили, коллекции и организации. Для описаний используется Markwon. YouTube-вставки открываются как ссылки.
-- Закладки без аккаунта, загрузки с проверкой SHA-1/SHA-512, подключение обязательных зависимостей, пауза и возобновление, экспорт в папку через системный диалог, открытие и обмен файлами. Инструменты библиотеки открывают индекс `.mrpack` и ищут проекты по хэшу. Импорт `.mrpack` загружает файлы по индексу в библиотеку, без установки Minecraft или извлечения каталогов overrides.
-- Вход по PAT, подписки, коллекции, уведомления и редактирование профиля. Выберите права при создании токена в настройках Modrinth. Для входа требуется `USER_READ`. Для последующих действий Modrinth проверяет права конкретного запроса.
-- Проекты, версии, команды и организации в панели автора. Формы отправляют изменения через API. Скачивания, просмотры и выручку можно запросить за период, а полученные строки экспортировать в CSV. Баланс и история выплат читаются через API. Для настройки и вывода средств открывается страница выручки Modrinth.
-- Виджет популярных проектов, отслеживание совместимых обновлений, нативная лента из официального RSS, русский и английский интерфейс, светлая, тёмная, AMOLED и Material You темы.
+## Features
 
-## Ограничения API и интеграций
+- Search across six project types with sorting, filters, saved presets, search history, pagination and caching. The gallery filter runs on the device.
+- Browse projects, zoom into gallery images, compare versions and read changelogs. Explore profiles, collections and organizations. Descriptions use Markwon, and YouTube embeds open as links.
+- Bookmark projects without an account. Download files and required dependencies with SHA-1 and SHA-512 verification, pause or resume downloads, and export through the Android file picker. Identify a file by its hash or import a `.mrpack` index to download its files.
+- Sign in with a Modrinth personal access token (PAT) to follow projects, manage collections and notifications, and edit your profile. Include `USER_READ` when creating the token. Each additional operation requires its corresponding permission.
+- Manage projects, versions, teams and organizations from the creator dashboard. View downloads, views and revenue over a selected period, export CSV, and check balances and payout history.
+- Use the trending projects widget, track compatible updates and read the official RSS feed. The app interface is in English and supports light, dark, AMOLED and Material You themes.
 
-| Функция | Поведение приложения |
+## API and integration limits
+
+| Feature | Behavior |
 | --- | --- |
-| Регистрация, email и пароль, вход через провайдеров, 2FA, изменение email и пароля, сессии, авторизованные приложения, управление PAT | Соответствующие страницы открываются в Custom Tabs. В приложении используется отдельно созданный PAT. Сессия браузера не выступает токеном API. |
-| Вход по OAuth2 | Modrinth требует секрет зарегистрированного приложения для обмена кода. Для этого потока требуется серверная интеграция с зарегистрированным OAuth-клиентом. В проект включён вход по PAT. |
-| Удаление аккаунта и управление OAuth-приложениями | Доступ через настройки сайта. Для операций с учётной записью, где требуется сессия Modrinth, обычного PAT недостаточно. |
-| Modrinth+ и Hosting | Открываются страницы Modrinth+ и Modrinth Hosting. Статус подписки и серверов в приложении не отображается. |
-| Выплаты | Баланс и история доступны в панели автора. Настройка, формы и вывод средств открываются на сайте. |
-| Переходы по ссылкам `modrinth.com` | Разбор поддерживаемых URL и навигация внутри приложения реализованы. Автоматический выбор клиента системой зависит от подтверждения связи домена и подписи APK. Оно находится под контролем владельца домена. На Android можно разрешить открытие ссылок для приложения в системных настройках, если система позволяет это сделать. |
-| Коллекции, организации, аналитика и выплаты | Используются маршруты v3 из исходников официального сервера Modrinth. Их контракт может меняться независимо от опубликованной спецификации v2. |
+| Registration, email and password, sign-in providers, 2FA, password or email changes, sessions, authorized apps and PAT management | The corresponding Modrinth settings open in Custom Tabs. The app uses a personal access token created through the browser. |
+| OAuth2 sign-in | Exchanging an authorization code requires a registered client secret and a server integration. This build supports PAT sign-in. |
+| Account deletion and OAuth application management | Available through the website settings. Account operations that require a Modrinth session need to be completed there. |
+| Modrinth+ and hosting | Opens the Modrinth+ and Modrinth Hosting pages. Subscription and server status are available on the website. |
+| Payouts | The dashboard shows balances and payout history. Setup, forms and withdrawals open on the website. |
+| `modrinth.com` links | The app handles supported URLs. Android requires the domain owner to verify the association with the APK signing certificate before automatically routing links to the app. You can also enable supported links in Android settings when your device offers that option. |
+| Collections, organizations, analytics and payouts | These features use v3 routes from the official Modrinth server source. Their contracts can change independently of the published v2 specification. |
+| Modpack import | Imports the `.mrpack` index and downloads its files to the library. It leaves Minecraft installation and the modpack's override directories to a compatible launcher. |
 
-Источники — [официальный Modrinth API](https://docs.modrinth.com/api/), [поток OAuth](https://docs.modrinth.com/guide/oauth/), [реализация API v3](https://github.com/modrinth/code/tree/main/apps/labrinth/src/routes/v3), [официальный RSS](https://modrinth.com/news/feed/rss.xml), [требования Android SDK и AGP](https://developer.android.com/build/releases/about-agp#api-level-support).
+[Modrinth API](https://docs.modrinth.com/api/) · [Modrinth OAuth guide](https://docs.modrinth.com/guide/oauth/) · [Modrinth v3 server source](https://github.com/modrinth/code/tree/main/apps/labrinth/src/routes/v3) · [Modrinth RSS feed](https://modrinth.com/news/feed/rss.xml) · [Android SDK and AGP requirements](https://developer.android.com/build/releases/about-agp#api-level-support)
 
-## Что ещё предстоит
+## Possible improvements
 
-- Серверный обмен OAuth-кода и настройка собственного подтверждённого домена для ссылок приложения.
-- Встроенное воспроизведение YouTube без WebView, официальные иконки категорий и загрузчиков, отдельная компоновка для шарнира складных экранов и дополнительные анимации.
-- Месячная агрегация и дополнительные разрезы аналитики, расширенный редактор зависимостей и лицензий, отдельный режим виджета с обновлениями подписок.
-- Расширенный выбор типов при создании проекта. Форма предлагает `mod` и `modpack` по схеме v2, а каталог охватывает все шесть типов.
-- Экспорт и импорт пресетов фильтров по ссылкам. Сейчас пресеты сохраняются на устройстве.
-- Проверка типа активного подключения в режиме «только по Wi-Fi». Текущее ограничение WorkManager использует признак нетарифицируемой сети Android.
-- Сквозная проверка изменяющих запросов с выделенной учётной записью Modrinth и токеном с нужными правами.
+- Add a server-side OAuth code exchange and a verified domain for app links.
+- Add native YouTube playback, loader and category icons, and layouts tailored to foldable hinges.
+- Support monthly analytics, additional analytics breakdowns, richer dependency and license editors, and a widget for followed project updates.
+- Expand the project creation form beyond the `mod` and `modpack` options exposed by v2. The catalog already covers all six project types.
+- Share filter presets through links. Presets currently live on the device.
+- Detect Wi-Fi explicitly. The current WorkManager constraint uses Android's unmetered network flag.
+- Exercise authenticated write operations end to end using a dedicated Modrinth account and a token with the required permissions.

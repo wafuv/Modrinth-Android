@@ -18,9 +18,9 @@ fun CollectionList(vm: ResourceViewModel, user: String, open: (String) -> Unit) 
     val request = Request("v3/user/$user/collections", true)
     var editing by remember { mutableStateOf<JsonObject?>(null) }
     var removing by remember { mutableStateOf<String?>(null) }
-    Button(onClick = { editing = buildJsonObject {} }) { Text(tr("New collection", "Новая коллекция")) }
+    Button(onClick = { editing = buildJsonObject {} }) { Text("New collection") }
     Loaded(vm, request) { response ->
-        if (response.arr().isEmpty()) Text(tr("No collections yet.", "Коллекций пока нет."))
+        if (response.arr().isEmpty()) Text("No collections yet.")
         response.arr().forEach { entry ->
             val item = entry.obj()
             val id = item.string("id")
@@ -30,12 +30,12 @@ fun CollectionList(vm: ResourceViewModel, user: String, open: (String) -> Unit) 
                     Text(item.string("description"))
                     Text("${item.string("status")} · ${item.strings("projects").size}")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { open("privateCollection/$id") }) { Text(tr("Open", "Открыть")) }
-                        TextButton(onClick = { editing = item }) { Text(tr("Edit", "Изменить")) }
+                        TextButton(onClick = { open("privateCollection/$id") }) { Text("Open") }
+                        TextButton(onClick = { editing = item }) { Text("Edit") }
                         if (item.string("status") != "private") TextButton(onClick = {
                             shareText(context, "https://modrinth.com/collection/$id")
-                        }) { Text(tr("Share", "Поделиться")) }
-                        TextButton(onClick = { removing = id }) { Text(tr("Delete", "Удалить")) }
+                        }) { Text("Share") }
+                        TextButton(onClick = { removing = id }) { Text("Delete") }
                     }
                 }
             }
@@ -45,7 +45,7 @@ fun CollectionList(vm: ResourceViewModel, user: String, open: (String) -> Unit) 
         CollectionEditor(vm, item, close = { editing = null }, reload = { vm.load(request, true) })
     }
     removing?.let { id ->
-        ConfirmDialog(tr("Delete this collection?", "Удалить эту коллекцию?"), close = { removing = null }, proceed = {
+        ConfirmDialog("Delete this collection?", close = { removing = null }, proceed = {
             vm.action {
                 vm.repository.write("DELETE", "v3/collection/$id")
                 removing = null
@@ -63,13 +63,13 @@ private fun CollectionEditor(vm: ResourceViewModel, item: JsonObject, close: () 
     var description by rememberSaveable(id) { mutableStateOf(item.string("description")) }
     var projects by rememberSaveable(id) { mutableStateOf(item.strings("projects").joinToString(", ")) }
     var status by rememberSaveable(id) { mutableStateOf(item.string("status").ifEmpty { "private" }) }
-    AlertDialog(onDismissRequest = close, title = { Text(tr("Collection", "Коллекция")) },
+    AlertDialog(onDismissRequest = close, title = { Text("Collection") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            Field(tr("Name", "Название"), name) { name = it }
-            Field(tr("Description", "Описание"), description) { description = it }
-            Field(tr("Project IDs separated by commas", "ID проектов через запятую"), projects) { projects = it }
-            OptionMenu(tr("Visibility", "Видимость"), status, listOf("private", "unlisted", "listed"), { status = it }, allowClear = false)
-            if (createdId.isNotBlank()) ImageButton(tr("Change icon", "Изменить иконку")) { context, uri, extension ->
+            Field("Name", name) { name = it }
+            Field("Description", description) { description = it }
+            Field("Project IDs separated by commas", projects) { projects = it }
+            OptionMenu("Visibility", status, listOf("private", "unlisted", "listed"), { status = it }, allowClear = false)
+            if (createdId.isNotBlank()) ImageButton("Change icon") { context, uri, extension ->
                 vm.action { vm.repository.write("PATCH", "v3/collection/$createdId/icon?ext=$extension", body = uriBody(context, uri)); reload() }
             }
             ActionStatus(vm)
@@ -94,18 +94,18 @@ private fun CollectionEditor(vm: ResourceViewModel, item: JsonObject, close: () 
                 reload()
                 close()
             }
-        }) { Text(tr("Save", "Сохранить")) } },
-        dismissButton = { TextButton(onClick = close) { Text(tr("Close", "Закрыть")) } })
+        }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = close) { Text("Close") } })
 }
 
 @Composable
 fun AddToCollection(vm: ResourceViewModel, project: String, close: () -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text(tr("Add to collection", "В коллекцию")) },
+    AlertDialog(onDismissRequest = close, title = { Text("Add to collection") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Loaded(vm, Request("v2/user", true)) { current ->
                 val request = Request("v3/user/${current.obj().string("id")}/collections", true)
                 Loaded(vm, request) { response ->
-                    if (response.arr().isEmpty()) Text(tr("Create a collection from the Account tab.", "Создайте коллекцию во вкладке «Аккаунт»."))
+                    if (response.arr().isEmpty()) Text("Create a collection from the Account tab.")
                     response.arr().forEach { entry ->
                         val item = entry.obj()
                         val id = item.string("id")
@@ -125,5 +125,5 @@ fun AddToCollection(vm: ResourceViewModel, project: String, close: () -> Unit) {
             }
             ActionStatus(vm)
         } },
-        confirmButton = { TextButton(onClick = close) { Text(tr("Done", "Готово")) } })
+        confirmButton = { TextButton(onClick = close) { Text("Done") } })
 }

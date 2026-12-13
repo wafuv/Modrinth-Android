@@ -51,10 +51,10 @@ fun Analytics(vm: ResourceViewModel, user: String) {
         Box {
             OutlinedButton(onClick = { expanded = true }) {
                 Text(list.firstOrNull { it.string("id") == project }?.string("title")
-                    ?: tr("All projects", "Все проекты"))
+                    ?: "All projects")
             }
             DropdownMenu(expanded, { expanded = false }) {
-                DropdownMenuItem(text = { Text(tr("All projects", "Все проекты")) }, onClick = { project = ""; expanded = false; result = null })
+                DropdownMenuItem(text = { Text("All projects") }, onClick = { project = ""; expanded = false; result = null })
                 list.forEach { item ->
                     DropdownMenuItem(text = { Text(item.string("title")) },
                         onClick = { project = item.string("id"); expanded = false; result = null })
@@ -63,11 +63,11 @@ fun Analytics(vm: ResourceViewModel, user: String) {
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OptionMenu(tr("Metric", "Показатель"), metric, listOf("downloads", "views", "revenue"),
+        OptionMenu("Metric", metric, listOf("downloads", "views", "revenue"),
             { metric = it; dimension = ""; result = null }, false)
-        OptionMenu(tr("Days", "Дней"), "$period " + tr("days", "дн."), listOf("7", "30", "90", "365"),
+        OptionMenu("Days", "$period " + "days", listOf("7", "30", "90", "365"),
             { period = it; result = null }, false)
-        if (metric != "revenue") OptionMenu(tr("Group by", "Группировка"), dimension,
+        if (metric != "revenue") OptionMenu("Group by", dimension,
             listOf("country", "domain") + if (metric == "downloads") listOf("version_id") else emptyList()) { dimension = it; result = null }
     }
     Button(onClick = {
@@ -107,14 +107,14 @@ fun Analytics(vm: ResourceViewModel, user: String) {
             }
             if (requestedMetric == metric && requestedDimension == dimension && requestedProject == project && days == period.toLong()) result = parsed
         }
-    }) { Text(tr("Load metrics", "Загрузить статистику")) }
+    }) { Text("Load metrics") }
     result?.let { snapshot ->
         val totals = snapshot.totals
-        if (totals.isEmpty()) Text(tr("No data in this period.", "За этот период данных нет."))
+        if (totals.isEmpty()) Text("No data in this period.")
         else {
             val color = MaterialTheme.colorScheme.primary
             val top = totals.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
-            Text(tr("Daily total", "Итого по дням") + " • " + java.text.NumberFormat.getInstance().format(totals.sum()))
+            Text("Daily total" + " • " + java.text.NumberFormat.getInstance().format(totals.sum()))
             Canvas(Modifier.fillMaxWidth().height(135.dp)) {
                 val bar = size.width / totals.size
                 totals.forEachIndexed { index, value ->
@@ -126,7 +126,7 @@ fun Analytics(vm: ResourceViewModel, user: String) {
                 .sortedByDescending { (_, rows) -> rows.sumOf { it.value } }.take(30).forEach { (group, rows) ->
                     Text("$group · ${java.text.NumberFormat.getInstance().format(rows.sumOf { it.value })}")
                 }
-            OutlinedButton(onClick = { export.launch("modrinth-${snapshot.metric}.csv") }) { Text(tr("Export CSV", "Экспорт CSV")) }
+            OutlinedButton(onClick = { export.launch("modrinth-${snapshot.metric}.csv") }) { Text("Export CSV") }
         }
     }
 }

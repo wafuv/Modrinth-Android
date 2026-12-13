@@ -3,8 +3,6 @@ package com.wafuv.modrinth.ui
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,34 +28,32 @@ fun SettingsScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String)
         }
     }
     ScreenColumn {
-        Text(tr("Settings", "Настройки"), style = MaterialTheme.typography.headlineLarge)
-        Text(tr("Appearance", "Внешний вид"), style = MaterialTheme.typography.titleLarge)
+        Text("Settings", style = MaterialTheme.typography.headlineLarge)
+        Text("Appearance", style = MaterialTheme.typography.titleLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("dark" to tr("Dark", "Тёмная"), "light" to tr("Light", "Светлая"),
+            listOf("dark" to "Dark", "light" to "Light",
                 "black" to "AMOLED", "dynamic" to "Material You").forEach { (key, label) ->
                 FilterChip(theme == key, { vm.action { vm.settings.set("theme", key) } }, label = { Text(label) })
             }
         }
-        OptionMenu(tr("Language", "Язык"), AppCompatDelegate.getApplicationLocales().toLanguageTags(),
-            listOf("en", "ru")) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) }
         HorizontalDivider()
-        Text(tr("Downloads and sync", "Загрузки и синхронизация"), style = MaterialTheme.typography.titleLarge)
-        Text(if (folder.isBlank()) tr("Files stay in the app library.", "Файлы сохраняются в библиотеке приложения.")
-        else tr("Folder", "Папка") + " • " + android.net.Uri.parse(folder).lastPathSegment.orEmpty())
+        Text("Downloads and sync", style = MaterialTheme.typography.titleLarge)
+        Text(if (folder.isBlank()) "Files stay in the app library."
+        else "Folder" + " • " + android.net.Uri.parse(folder).lastPathSegment.orEmpty())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            OutlinedButton(onClick = { folderPicker.launch(null) }) { Text(tr("Choose folder", "Выбрать папку")) }
+            OutlinedButton(onClick = { folderPicker.launch(null) }) { Text("Choose folder") }
             if (folder.isNotBlank()) TextButton(onClick = { vm.action { vm.settings.set("downloadFolder", "") } }) {
-                Text(tr("Reset", "Сбросить"))
+                Text("Reset")
             }
         }
-        Toggle(tr("Downloads and sync over Wi-Fi only", "Загрузки и синхронизация только по Wi-Fi"), wifi == "true") { selected ->
+        Toggle("Downloads and sync over Wi-Fi only", wifi == "true") { selected ->
             vm.action {
                 vm.settings.set("wifi", selected.toString())
                 NotificationSync.schedule(context, sync, selected)
                 if (vm.local.watches().first().isNotEmpty()) UpdateWatch.schedule(context, selected)
             }
         }
-        OptionMenu(tr("Notification sync (min)", "Синхронизация уведомлений (мин)"), sync,
+        OptionMenu("Notification sync (min)", sync,
             listOf("off", "15", "30", "60", "180"), change = { value ->
                 vm.action {
                     vm.settings.set("sync", value)
@@ -66,20 +62,20 @@ fun SettingsScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String)
             }, allowClear = false)
         HorizontalDivider()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { vm.action { vm.local.clearCache() } }) { Text(tr("Clear API cache", "Очистить кэш API")) }
-            OutlinedButton(onClick = { vm.action { vm.local.clearHistory() } }) { Text(tr("Clear search history", "Очистить историю поиска")) }
+            OutlinedButton(onClick = { vm.action { vm.local.clearCache() } }) { Text("Clear API cache") }
+            OutlinedButton(onClick = { vm.action { vm.local.clearHistory() } }) { Text("Clear search history") }
         }
         ActionStatus(vm)
-        Text(tr("About the app", "О приложении"), style = MaterialTheme.typography.titleLarge)
-        Text(tr("Unofficial client. This app is independent of Modrinth.", "Неофициальный клиент. Приложение не связано с Modrinth."))
+        Text("About the app", style = MaterialTheme.typography.titleLarge)
+        Text("Unofficial client. This app is independent of Modrinth.")
         Text("made by wafuv", color = MaterialTheme.colorScheme.primary)
-        TextButton(onClick = { open("news") }) { Text(tr("Modrinth News", "Новости Modrinth")) }
+        TextButton(onClick = { open("news") }) { Text("Modrinth News") }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Modrinth" to "https://modrinth.com",
-                tr("Terms", "Условия") to "https://modrinth.com/legal/terms",
-                tr("Privacy", "Конфиденциальность") to "https://modrinth.com/legal/privacy",
-                tr("Rules", "Правила") to "https://modrinth.com/legal/rules",
-                tr("Help", "Помощь") to "https://support.modrinth.com/").forEach { (label, url) ->
+                "Terms" to "https://modrinth.com/legal/terms",
+                "Privacy" to "https://modrinth.com/legal/privacy",
+                "Rules" to "https://modrinth.com/legal/rules",
+                "Help" to "https://support.modrinth.com/").forEach { (label, url) ->
                 TextButton(onClick = { link(url) }) { Text(label) }
             }
         }

@@ -32,6 +32,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -48,8 +50,9 @@ class DiscoverViewModel @Inject constructor(
     val filters = MutableStateFlow(Filters())
     val history = local.history()
     val presets = local.presets()
-    val results = combine(query.debounce(350), filters) { q, f -> q.trim() to f }
-        .distinctUntilChanged().flatMapLatest { (q, f) -> search(q, f) }.cachedIn(viewModelScope)
+    val results = combine(query.debounce { if (it.isBlank()) 0L else 350L }, filters) { q, f ->
+        q.trim() to f.copy(snapshots = false)
+    }.distinctUntilChanged().flatMapLatest { (q, f) -> search(q, f) }.cachedIn(viewModelScope)
     val metadata = MutableStateFlow<Map<String, List<Pair<String, String>>>>(emptyMap())
     val metadataError = MutableStateFlow<Throwable?>(null)
 
@@ -75,12 +78,12 @@ class DiscoverViewModel @Inject constructor(
         viewModelScope.launch {
             metadataError.value = null
             try {
-                metadata.value = mapOf(
-                    "versions" to tags("game_version", "version", "version_type"),
-                    "loaders" to tags("loader", "name", "supported_project_types"),
-                    "categories" to tags("category", "name", "project_type"),
-                    "licenses" to tags("license", "short", "name"),
-                )
+                metadata.value = coroutineScope {
+                    val versions = async { tags("game_version", "version", "version_type") }
+                    val loaders = async { tags("loader", "name", "supported_project_types") }
+                    val categories = async { tags("category", "name", "project_type") }
+                    mapOf("versions" to versions.await(), "loaders" to loaders.await(), "categories" to categories.await())
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -107,13 +110,7 @@ class DiscoverViewModel @Inject constructor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Discover(vm: DiscoverViewModel, open: (String) -> Unit) {
-    val query by vm.query.collectAsStateWithLifecycle()
-    val filters by vm.filters.collectAsStateWithLifecycle()
-    val history by vm.history.collectAsStateWithLifecycle(emptyList())
-    val hits = vm.results.collectAsLazyPagingItems()
     var filterOpen by rememberSaveable { mutableStateOf(false) }
-    var orderOpen by remember { mutableStateOf(false) }
-    val focus = LocalFocusManager.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 900.dp
         Row(Modifier.fillMaxSize()) {
@@ -123,77 +120,8 @@ fun Discover(vm: DiscoverViewModel, open: (String) -> Unit) {
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(tr("Discover", "Каталог"), style = MaterialTheme.typography.headlineLarge)
-                    OutlinedTextField(
-                        query, { vm.query.value = it }, Modifier.fillMaxWidth(),
-                        placeholder = { Text(tr("Search Modrinth", "Поиск по Modrinth")) },
-                        shape = RoundedCornerShape(17.dp), singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { vm.rememberSearch(); focus.clearFocus() }),
-                        trailingIcon = {
-                            if (query.isNotEmpty()) TextButton(onClick = { vm.query.value = "" }) { Text("×") }
-                        },
-                    )
-                    val suggestions = history.filter { it.query != query && it.query.startsWith(query, ignoreCase = true) }
-                    if (suggestions.isNotEmpty() && query.length < 28) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(suggestions, key = { it.query }) { entry ->
-                                SuggestionChip(onClick = { vm.query.value = entry.query; vm.rememberSearch(); focus.clearFocus() },
-                                    label = { Text(entry.query) })
-                            }
-                        }
-                    }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(listOf("") + projectTypes, key = { it }) { type ->
-                            FilterChip(filters.type == type, { vm.filters.value = filters.copy(type = type) },
-                                label = { Text(typeName(type)) })
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { filterOpen = !filterOpen }) { Text(tr("Filters", "Фильтры")) }
-                        Box {
-                            TextButton(onClick = { orderOpen = true }) { Text(orderName(filters.order) + "  ▾") }
-                            DropdownMenu(orderOpen, { orderOpen = false }) {
-                                searchOrders.forEach { order ->
-                                    DropdownMenuItem(text = { Text(orderName(order)) }, onClick = {
-                                        vm.filters.value = filters.copy(order = order)
-                                        orderOpen = false
-                                    })
-                                }
-                            }
-                        }
-                    }
-                }
-                LazyVerticalGrid(columns = GridCells.Adaptive(315.dp), modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    when (val state = hits.loadState.refresh) {
-                        is LoadState.Loading -> items(4) {
-                            Box(Modifier.fillMaxWidth().height(134.dp).background(
-                                MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(13.dp)))
-                        }
-                        is LoadState.Error -> item(span = { GridItemSpan(maxLineSpan) }) { Failure(state.error, hits::retry) }
-                        else -> if (hits.itemCount == 0) item(span = { GridItemSpan(maxLineSpan) }) {
-                            Text(tr("No matching projects.", "Подходящих проектов нет."), Modifier.padding(12.dp))
-                        }
-                    }
-                    items(hits.itemCount, key = hits.itemKey { it.id }) { index ->
-                        val hit = hits[index] ?: return@items
-                        ProjectTile(hit.title, hit.description, hit.icon, {
-                            vm.rememberSearch()
-                            open("project/${hit.id}")
-                        }, hit.author, hit.displayCategories.ifEmpty { hit.categories }.take(4) + hit.versions.takeLast(1),
-                            "↓ ${hit.downloads.formatted()}   ♡ ${hit.follows.formatted()}   ·   ${hit.updated.shortDate()}")
-                    }
-                    when (val state = hits.loadState.append) {
-                        is LoadState.Loading -> item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
-                        is LoadState.Error -> item(span = { GridItemSpan(maxLineSpan) }) { Failure(state.error, hits::retry) }
-                        else -> Unit
-                    }
-                }
+                DiscoverControls(vm) { filterOpen = !filterOpen }
+                DiscoverResults(vm, open, Modifier.weight(1f))
             }
         }
         if (filterOpen && !wide) {
@@ -203,12 +131,101 @@ fun Discover(vm: DiscoverViewModel, open: (String) -> Unit) {
 }
 
 @Composable
+private fun DiscoverControls(vm: DiscoverViewModel, toggleFilters: () -> Unit) {
+    val query by vm.query.collectAsStateWithLifecycle()
+    val filters by vm.filters.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle(emptyList())
+    var orderOpen by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Discover", style = MaterialTheme.typography.headlineLarge)
+        OutlinedTextField(
+            query, { vm.query.value = it }, Modifier.fillMaxWidth(),
+            placeholder = { Text("Search Modrinth") },
+            shape = RoundedCornerShape(17.dp), singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { vm.rememberSearch(); focus.clearFocus() }),
+            trailingIcon = {
+                if (query.isNotEmpty()) TextButton(onClick = { vm.query.value = "" }) { Text("×") }
+            },
+        )
+        val suggestions = remember(history, query) {
+            history.filter { it.query != query && it.query.startsWith(query, ignoreCase = true) }
+        }
+        if (suggestions.isNotEmpty() && query.length < 28) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(suggestions, key = { it.query }) { entry ->
+                    SuggestionChip(onClick = { vm.query.value = entry.query; vm.rememberSearch(); focus.clearFocus() },
+                        label = { Text(entry.query) })
+                }
+            }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf("") + projectTypes, key = { it }) { type ->
+                FilterChip(filters.type == type, { vm.filters.value = filters.copy(type = type) },
+                    label = { Text(typeName(type)) })
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = toggleFilters) { Text("Filters") }
+            Box {
+                TextButton(onClick = { orderOpen = true }) { Text(orderName(filters.order) + "  ▾") }
+                DropdownMenu(orderOpen, { orderOpen = false }) {
+                    searchOrders.forEach { order ->
+                        DropdownMenuItem(text = { Text(orderName(order)) }, onClick = {
+                            vm.filters.value = filters.copy(order = order)
+                            orderOpen = false
+                        })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscoverResults(vm: DiscoverViewModel, open: (String) -> Unit, modifier: Modifier) {
+    val hits = vm.results.collectAsLazyPagingItems()
+    LazyVerticalGrid(columns = GridCells.Adaptive(315.dp), modifier = modifier,
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (val state = hits.loadState.refresh) {
+            is LoadState.Loading -> items(4, contentType = { "placeholder" }) {
+                Box(Modifier.fillMaxWidth().height(134.dp).background(
+                    MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(13.dp)))
+            }
+            is LoadState.Error -> item(span = { GridItemSpan(maxLineSpan) }) { Failure(state.error, hits::retry) }
+            else -> if (hits.itemCount == 0) item(span = { GridItemSpan(maxLineSpan) }) {
+                Text("No matching projects.", Modifier.padding(12.dp))
+            }
+        }
+        items(hits.itemCount, key = hits.itemKey { it.id }, contentType = { "project" }) { index ->
+            val hit = hits[index] ?: return@items
+            val tags = remember(hit) { hit.displayCategories.ifEmpty { hit.categories }.take(4) + hit.versions.takeLast(1) }
+            val stats = remember(hit) {
+                "↓ ${hit.downloads.formatted()}   ♡ ${hit.follows.formatted()}   ·   ${hit.updated.shortDate()}"
+            }
+            ProjectTile(hit.title, hit.description, hit.icon, {
+                vm.rememberSearch()
+                open("project/${hit.id}")
+            }, hit.author, tags, stats)
+        }
+        when (val state = hits.loadState.append) {
+            is LoadState.Loading -> item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
+            is LoadState.Error -> item(span = { GridItemSpan(maxLineSpan) }) { Failure(state.error, hits::retry) }
+            else -> Unit
+        }
+    }
+}
+
 private fun orderName(order: String) = when (order) {
-    "downloads" -> tr("Most downloaded", "По загрузкам")
-    "follows" -> tr("Most followed", "По подписчикам")
-    "newest" -> tr("Newest", "Новые")
-    "updated" -> tr("Recently updated", "Обновлённые")
-    else -> tr("Relevance", "Релевантность")
+    "downloads" -> "Most downloaded"
+    "follows" -> "Most followed"
+    "newest" -> "Newest"
+    "updated" -> "Recently updated"
+    else -> "Relevance"
 }
 
 @Composable
@@ -223,59 +240,59 @@ private fun FilterPanel(vm: DiscoverViewModel, close: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Filters", "Фильтры"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text("Filters", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = { vm.filters.value = Filters(type = filters.type, order = filters.order) }) {
-                    Text(tr("Reset", "Сбросить"))
+                    Text("Reset")
                 }
-                Button(onClick = close) { Text(tr("Done", "Готово")) }
+                Button(onClick = close) { Text("Done") }
             }
         }
         if (error != null) item { Failure(requireNotNull(error), vm::loadTags) }
         else if (data.isEmpty()) item { Loading() }
         item {
-            Toggle(tr("Snapshots", "Снапшоты"), filters.snapshots) { vm.filters.value = filters.copy(snapshots = it) }
+            Toggle("Snapshots", filters.snapshots) { vm.filters.value = filters.copy(snapshots = it) }
             OutlinedTextField(versionSearch, { versionSearch = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(tr("Game version", "Версия игры")) })
+                label = { Text("Game version") })
             Chips(data["versions"].orEmpty().filter {
                 (filters.snapshots || it.second == "release") && it.first.contains(versionSearch, true)
             }.map { it.first }.take(30), filters.versions) { vm.filters.value = filters.copy(versions = it) }
         }
         item {
-            Text(tr("Loaders", "Загрузчики"), style = MaterialTheme.typography.titleSmall)
+            Text("Loaders", style = MaterialTheme.typography.titleSmall)
             Chips(data["loaders"].orEmpty().filter { filters.type.isEmpty() || filters.type in it.second.split(",") }
                 .map { it.first }, filters.loaders) { vm.filters.value = filters.copy(loaders = it) }
         }
         val categories = data["categories"].orEmpty().filter { filters.type.isEmpty() || it.second == filters.type }
             .map { it.first }.distinct()
         item {
-            Text(tr("Categories", "Категории"), style = MaterialTheme.typography.titleSmall)
+            Text("Categories", style = MaterialTheme.typography.titleSmall)
             Chips(categories, filters.categories) { vm.filters.value = filters.copy(categories = it, excluded = filters.excluded - it) }
         }
         item {
-            Text(tr("Exclude categories", "Исключить категории"), style = MaterialTheme.typography.titleSmall)
+            Text("Exclude categories", style = MaterialTheme.typography.titleSmall)
             Chips(categories, filters.excluded) { vm.filters.value = filters.copy(excluded = it, categories = filters.categories - it) }
         }
         item {
             val sides = listOf("required", "optional", "unsupported")
-            Text(tr("Client environment", "Клиент"), style = MaterialTheme.typography.titleSmall)
-            OptionMenu(tr("Client support", "Поддержка клиента"), filters.client, sides) { vm.filters.value = filters.copy(client = it) }
-            Text(tr("Server environment", "Сервер"), style = MaterialTheme.typography.titleSmall)
-            OptionMenu(tr("Server support", "Поддержка сервера"), filters.server, sides) { vm.filters.value = filters.copy(server = it) }
+            Text("Client environment", style = MaterialTheme.typography.titleSmall)
+            OptionMenu("Client support", filters.client, sides) { vm.filters.value = filters.copy(client = it) }
+            Text("Server environment", style = MaterialTheme.typography.titleSmall)
+            OptionMenu("Server support", filters.server, sides) { vm.filters.value = filters.copy(server = it) }
             OutlinedTextField(filters.license, { vm.filters.value = filters.copy(license = it.trim()) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(tr("SPDX license", "Лицензия SPDX")) })
-            Toggle(tr("Open source", "Открытый код"), filters.openSource) { vm.filters.value = filters.copy(openSource = it) }
-            Toggle(tr("Has gallery", "С галереей"), filters.gallery) { vm.filters.value = filters.copy(gallery = it) }
+                singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text("SPDX license") })
+            Toggle("Open source", filters.openSource) { vm.filters.value = filters.copy(openSource = it) }
+            Toggle("Has gallery", filters.gallery) { vm.filters.value = filters.copy(gallery = it) }
         }
         item {
-            Text(tr("Filter presets", "Пресеты фильтров"), style = MaterialTheme.typography.titleSmall)
+            Text("Filter presets", style = MaterialTheme.typography.titleSmall)
             OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                label = { Text(tr("Preset name", "Название пресета")) })
-            TextButton(onClick = { vm.savePreset(name); name = "" }, enabled = name.isNotBlank()) { Text(tr("Save", "Сохранить")) }
+                label = { Text("Preset name") })
+            TextButton(onClick = { vm.savePreset(name); name = "" }, enabled = name.isNotBlank()) { Text("Save") }
         }
         items(presets, key = { it.name }) { preset ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SuggestionChip(onClick = { vm.applyPreset(preset) }, label = { Text(preset.name) })
-                TextButton(onClick = { vm.removePreset(preset.name) }) { Text(tr("Delete", "Удалить")) }
+                TextButton(onClick = { vm.removePreset(preset.name) }) { Text("Delete") }
             }
         }
     }

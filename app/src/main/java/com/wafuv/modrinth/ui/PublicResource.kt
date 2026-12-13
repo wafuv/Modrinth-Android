@@ -2,105 +2,160 @@ package com.wafuv.modrinth.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 
 @Composable
-fun PublicResource(vm: ResourceViewModel, kind: String, id: String, open: (String) -> Unit, link: (String) -> Unit, private: Boolean = false) {
+fun PublicResource(
+    vm: ResourceViewModel,
+    kind: String,
+    id: String,
+    open: (String) -> Unit,
+    link: (String) -> Unit,
+    private: Boolean = false,
+) {
     val request = Request(if (kind == "user") "v2/user/$id" else "v3/$kind/$id", private)
+    val profile = when (val state = remoteState(vm, request)) {
+        Remote.Loading -> {
+            Loading()
+            return
+        }
+        is Remote.Error -> {
+            Failure(state.error) { vm.load(request, true) }
+            return
+        }
+        is Remote.Data -> state.value.obj()
+    }
+
+    val projectRequest = remember(profile, kind, id) {
+        when (kind) {
+            "user" -> Request("v2/user/$id/projects")
+            "organization" -> Request("v3/organization/$id/projects")
+            "collection" -> {
+                val ids = profile.strings("projects")
+                if (ids.isEmpty()) null else Request("v2/projects", query = mapOf(
+                    "ids" to buildJsonArray { ids.forEach { add(it) } }.toString(),
+                ))
+            }
+            else -> null
+        }
+    }
+    val projectState = if (projectRequest != null) remoteState(vm, projectRequest) else null
+    val projectData = (projectState as? Remote.Data)?.value
+    val projects = remember(projectData) { projectData?.arr().orEmpty().map { it.obj() } }
+    val projectStats = remember(projects) {
+        val downloads = projects.sumOf { it.string("downloads").toLongOrNull() ?: 0L }
+        val followers = projects.sumOf { it.string("followers").toLongOrNull() ?: 0L }
+        "↓ ${downloads.formatted()}   ♡ ${followers.formatted()}"
+    }
+
+    val context = LocalContext.current
+    val signedIn by vm.signedIn.collectAsStateWithLifecycle()
+    var report by remember { mutableStateOf(false) }
+    val name = profile.string("name").ifEmpty { profile.string("title").ifEmpty { profile.string("username") } }
+
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Loaded(vm, request) { raw ->
-                val item = raw.obj()
-                val name = item.string("name").ifEmpty { item.string("title").ifEmpty { item.string("username") } }
+        item(key = "resource-profile", contentType = "resource-profile") {
+            Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Avatar(item.string("avatar_url").ifEmpty { item.string("icon_url") }, name, 76)
+                    Avatar(profile.string("avatar_url").ifEmpty { profile.string("icon_url") }, name, 76)
                     Column {
                         Text(name, style = MaterialTheme.typography.headlineMedium)
-                        Text(item.string("username").ifEmpty { item.string("status").ifEmpty { item.string("slug") } })
+                        Text(profile.string("username").ifEmpty { profile.string("status").ifEmpty { profile.string("slug") } })
                     }
                 }
-                Markdown(item.string("bio").ifEmpty { item.string("description") }, link)
+                Markdown(profile.string("bio").ifEmpty { profile.string("description") }, link)
                 if (kind == "user") {
-                    Text(listOf(item.string("role"), item.string("created").shortDate()).filter(String::isNotBlank).joinToString(" · "))
-                    if (item.string("badges").toLongOrNull()?.let { it > 0 } == true) Text("✦ ${item.string("badges")}")
+                    Text(listOf(profile.string("role"), profile.string("created").shortDate()).filter(String::isNotBlank).joinToString(" · "))
+                    if (profile.string("badges").toLongOrNull()?.let { it > 0 } == true) Text("✦ ${profile.string("badges")}")
+                    if (signedIn) TextButton(onClick = { report = true }) { Text("Report profile") }
                 }
-                val context = androidx.compose.ui.platform.LocalContext.current
-                if (kind == "collection" && item.string("status") != "private") {
-                    TextButton(onClick = { shareText(context, "https://modrinth.com/collection/$id") }) {
-                        Text(tr("Share", "Поделиться"))
-                    }
+                if (kind == "collection" && profile.string("status") != "private") {
+                    TextButton(onClick = { shareText(context, "https://modrinth.com/collection/$id") }) { Text("Share") }
                 }
-                if (kind == "user") {
-                    val signedIn by vm.signedIn.collectAsStateWithLifecycle()
-                    var report by remember { mutableStateOf(false) }
-                    if (signedIn) TextButton(onClick = { report = true }) { Text(tr("Report profile", "Пожаловаться на профиль")) }
-                    if (report) ReportDialog(vm, "user", item.string("id")) { report = false }
+            }
+        }
+        when (projectState) {
+            Remote.Loading -> item(key = "projects-loading") { Loading() }
+            is Remote.Error -> item(key = "projects-error") {
+                Failure(projectState.error) { projectRequest?.let { vm.load(it, true) } }
+            }
+            is Remote.Data -> {
+                if (kind == "user") item(key = "project-stats") { Text(projectStats) }
+                if (projects.isEmpty()) item(key = "projects-empty") { Text("No projects yet.") }
+                items(projects, key = { "project/${it.string("id")}" }, contentType = { "project" }) {
+                    ProjectListTile(it, open)
                 }
-                if (kind == "user" || kind == "organization") {
-                    val endpoint = if (kind == "user") "v2/user/$id/projects" else "v3/organization/$id/projects"
-                    Loaded(vm, Request(endpoint)) { projects ->
-                        val list = projects.arr().map { it.obj() }
-                        if (kind == "user") {
-                            val downloads = list.sumOf { it.string("downloads").toLongOrNull() ?: 0L }
-                            val followers = list.sumOf { it.string("followers").toLongOrNull() ?: 0L }
-                            Text("↓ ${downloads.formatted()}   ♡ ${followers.formatted()}")
-                        }
-                        ProjectList(list, open)
-                    }
+            }
+            null -> Unit
+        }
+        if (kind == "user") item(key = "resource-links", contentType = "resource-links") {
+            Column {
+                val userId = profile.string("id")
+                Loaded(vm, Request("v3/user/$userId/collections")) { collections ->
+                    ResourceLinks(collections.arr().map { it.obj() }, "collection", open)
                 }
-                if (kind == "user") {
-                    Loaded(vm, Request("v3/user/${item.string("id")}/collections")) { collections ->
-                        ResourceLinks(collections.arr().map { it.obj() }, "collection", open)
-                    }
-                    Loaded(vm, Request("v3/user/${item.string("id")}/organizations")) { orgs ->
-                        ResourceLinks(orgs.arr().map { it.obj() }, "organization", open)
-                    }
+                Loaded(vm, Request("v3/user/$userId/organizations")) { organizations ->
+                    ResourceLinks(organizations.arr().map { it.obj() }, "organization", open)
                 }
-                if (kind == "organization") {
-                    val team = item.string("team_id").ifEmpty { item.string("team") }
-                    if (team.isNotBlank()) Loaded(vm, Request("v2/team/$team/members")) { members ->
+            }
+        }
+        if (kind == "organization") {
+            val team = profile.string("team_id").ifEmpty { profile.string("team") }
+            if (team.isNotBlank()) item(key = "team-members", contentType = "team-members") {
+                Loaded(vm, Request("v2/team/$team/members")) { members ->
+                    Column {
                         members.arr().forEach { member ->
                             val detail = member.obj()
                             detail["user"]?.let { Person(it.obj(), detail.string("role"), open) }
                         }
                     }
                 }
-                if (kind == "collection") {
-                    val ids = item.strings("projects")
-                    if (ids.isNotEmpty()) Loaded(vm, Request("v2/projects", query = mapOf(
-                        "ids" to buildJsonArray { ids.forEach { add(it) } }.toString(),
-                    ))) { projects -> ProjectList(projects.arr().map { it.obj() }, open) }
-                }
             }
         }
     }
+    if (report) ReportDialog(vm, "user", profile.string("id")) { report = false }
 }
 
 @Composable
 fun ProjectList(projects: List<JsonObject>, open: (String) -> Unit, private: Boolean = false) {
-    if (projects.isEmpty()) Text(tr("No projects yet.", "Проектов пока нет."), Modifier.padding(vertical = 8.dp))
+    if (projects.isEmpty()) Text("No projects yet.", Modifier.padding(vertical = 8.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        projects.forEach { project ->
-            val route = if (private) "privateProject" else "project"
-            ProjectTile(project.string("title"), project.string("description"), project.string("icon_url"),
-                { open("$route/${project.string("id")}") }, tags = project.strings("loaders"),
-                stats = listOf(project.string("status"), project.string("updated").shortDate()).filter(String::isNotBlank).joinToString(" · "))
-        }
+        projects.forEach { ProjectListTile(it, open, private) }
     }
+}
+
+@Composable
+private fun ProjectListTile(project: JsonObject, open: (String) -> Unit, private: Boolean = false) {
+    val route = if (private) "privateProject" else "project"
+    val tags = remember(project) { project.strings("loaders") }
+    val stats = remember(project) {
+        listOf(project.string("status"), project.string("updated").shortDate())
+            .filter(String::isNotBlank).joinToString(" · ")
+    }
+    ProjectTile(
+        project.string("title"),
+        project.string("description"),
+        project.string("icon_url"),
+        { open("$route/${project.string("id")}") },
+        tags = tags,
+        stats = stats,
+    )
 }
 
 @Composable
 private fun ResourceLinks(items: List<JsonObject>, type: String, open: (String) -> Unit) {
     if (items.isEmpty()) return
-    Text(if (type == "collection") tr("Collections", "Коллекции") else tr("Organizations", "Организации"),
+    Text(if (type == "collection") "Collections" else "Organizations",
         Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
     items.forEach {
         TextButton(onClick = { open("$type/${it.string("id")}") }) { Text(it.string("name").ifEmpty { it.string("title") }) }

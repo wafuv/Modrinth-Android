@@ -34,30 +34,30 @@ fun VersionEditor(vm: ResourceViewModel, project: String, open: (String) -> Unit
         else Loaded(vm, Request("v2/version/$edit", true)) { raw ->
             VersionForm(vm, project, raw.obj(), link) { edit = ""; vm.load(request, true) }
         }
-        TextButton(onClick = { edit = "" }) { Text(tr("Back to versions", "К списку версий")) }
+        TextButton(onClick = { edit = "" }) { Text("Back to versions") }
         return
     }
-    Button(onClick = { edit = "new" }) { Text(tr("Upload version", "Загрузить версию")) }
-    TextButton(onClick = { vm.load(request, true) }) { Text(tr("Refresh", "Обновить")) }
+    Button(onClick = { edit = "new" }) { Text("Upload version") }
+    TextButton(onClick = { vm.load(request, true) }) { Text("Refresh") }
     val work = vm.transfers.work
     val uploads by remember(project) { work.getWorkInfosByTagFlow("upload/$project") }.collectAsStateWithLifecycle(emptyList())
     uploads.forEach { info ->
         val message = when (info.state) {
-            WorkInfo.State.RUNNING -> tr("Uploading", "Отправка") + " · " +
+            WorkInfo.State.RUNNING -> "Uploading" + " · " +
                 android.text.format.Formatter.formatShortFileSize(LocalContext.current, info.progress.getLong("bytes", 0))
-            WorkInfo.State.SUCCEEDED -> tr("Version uploaded", "Версия загружена")
-            WorkInfo.State.FAILED -> tr("Upload failed", "Ошибка отправки") +
+            WorkInfo.State.SUCCEEDED -> "Version uploaded"
+            WorkInfo.State.FAILED -> "Upload failed" +
                 info.outputData.getInt("code", 0).takeIf { it != 0 }?.let { " · HTTP $it" }.orEmpty()
-            WorkInfo.State.CANCELLED -> tr("Upload cancelled", "Отправка отменена")
-            else -> tr("Upload queued", "Версия в очереди")
+            WorkInfo.State.CANCELLED -> "Upload cancelled"
+            else -> "Upload queued"
         }
         Row {
             Text(message, Modifier.weight(1f))
             if (info.state == WorkInfo.State.SUCCEEDED) {
                 val id = info.outputData.getString("version").orEmpty()
-                if (id.isNotBlank()) TextButton(onClick = { open("privateVersion/$id") }) { Text(tr("Open", "Открыть")) }
+                if (id.isNotBlank()) TextButton(onClick = { open("privateVersion/$id") }) { Text("Open") }
             }
-            if (!info.state.isFinished) TextButton(onClick = { work.cancelWorkById(info.id) }) { Text(tr("Cancel", "Отмена")) }
+            if (!info.state.isFinished) TextButton(onClick = { work.cancelWorkById(info.id) }) { Text("Cancel") }
         }
     }
     Loaded(vm, request) { versions ->
@@ -67,14 +67,14 @@ fun VersionEditor(vm: ResourceViewModel, project: String, open: (String) -> Unit
             ListItem(headlineContent = { Text(item.string("name")) },
                 supportingContent = { Text("${item.string("version_number")} · ${item.string("status")}") })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { open("privateVersion/$id") }) { Text(tr("Open", "Открыть")) }
-                TextButton(onClick = { edit = id }) { Text(tr("Edit", "Изменить")) }
-                TextButton(onClick = { delete = id }) { Text(tr("Delete", "Удалить")) }
+                TextButton(onClick = { open("privateVersion/$id") }) { Text("Open") }
+                TextButton(onClick = { edit = id }) { Text("Edit") }
+                TextButton(onClick = { delete = id }) { Text("Delete") }
             }
         }
     }
     delete?.let { id ->
-        ConfirmDialog(tr("Permanently delete this version?", "Удалить версию без возможности восстановления?"),
+        ConfirmDialog("Permanently delete this version?",
             close = { delete = null }, proceed = {
                 vm.action {
                     vm.repository.write("DELETE", "v2/version/$id")
@@ -113,21 +113,20 @@ private fun VersionForm(vm: ResourceViewModel, project: String, version: JsonObj
             primary = 0
         }
     }
-    Field(tr("Version title", "Название версии"), name) { name = it }
-    Field(tr("Version number", "Номер версии"), number) { number = it }
-    Field(tr("Game versions separated by commas", "Версии игры через запятую"), games) { games = it }
-    Field(tr("Loaders separated by commas", "Загрузчики через запятую"), loaders) { loaders = it }
+    Field("Version title", name) { name = it }
+    Field("Version number", number) { number = it }
+    Field("Game versions separated by commas", games) { games = it }
+    Field("Loaders separated by commas", loaders) { loaders = it }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OptionMenu(tr("Release type", "Тип релиза"), type, listOf("release", "beta", "alpha"), { type = it }, false)
-        OptionMenu(tr("Status", "Статус"), status, listOf("listed", "archived", "draft", "unlisted"), { status = it }, false)
+        OptionMenu("Release type", type, listOf("release", "beta", "alpha"), { type = it }, false)
+        OptionMenu("Status", status, listOf("listed", "archived", "draft", "unlisted"), { status = it }, false)
     }
-    Field(tr("Dependencies: type project-ID version-ID filename (use - for empty values)",
-        "Зависимости: тип ID-проекта ID-версии имя-файла (пропуск через -)"), dependencies, true) { dependencies = it }
-    Toggle(tr("Featured", "Рекомендуемая"), featured) { featured = it }
-    Toggle(tr("Changelog preview", "Предпросмотр изменений"), preview) { preview = it }
-    if (preview) Markdown(changelog, link) else Field(tr("Changelog", "Список изменений"), changelog, true) { changelog = it }
+    Field("Dependencies: type project-ID version-ID filename (use - for empty values)", dependencies, true) { dependencies = it }
+    Toggle("Featured", featured) { featured = it }
+    Toggle("Changelog preview", preview) { preview = it }
+    if (preview) Markdown(changelog, link) else Field("Changelog", changelog, true) { changelog = it }
     if (id.isBlank()) {
-        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text(tr("Choose files", "Выбрать файлы")) }
+        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Choose files") }
         fileUris.forEachIndexed { index, uri ->
             Row {
                 RadioButton(primary == index, onClick = { primary = index })
@@ -137,7 +136,7 @@ private fun VersionForm(vm: ResourceViewModel, project: String, version: JsonObj
     } else {
         val files = current.list("files").map { it.obj() }
         files.forEachIndexed { index, file ->
-            if (index == 0) Text(tr("Primary file", "Основной файл"))
+            if (index == 0) Text("Primary file")
             val hash = file["hashes"]?.obj()?.string("sha1").orEmpty()
             val active = file.string("primary") == "true"
             if (hash.isNotBlank()) TextButton(onClick = {
@@ -203,5 +202,5 @@ private fun VersionForm(vm: ResourceViewModel, project: String, version: JsonObj
             }
             saved()
         }
-    }) { Text(if (id.isBlank()) tr("Queue upload", "Поставить в очередь") else tr("Save changes", "Сохранить изменения")) }
+    }) { Text(if (id.isBlank()) "Queue upload" else "Save changes") }
 }
