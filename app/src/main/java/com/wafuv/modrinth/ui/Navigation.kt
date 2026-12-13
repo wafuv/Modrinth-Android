@@ -1,15 +1,23 @@
 package com.wafuv.modrinth.ui
 
 import android.net.Uri
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import com.wafuv.modrinth.domain.modrinthRoute
@@ -29,6 +37,7 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
     val route = entry?.destination?.route
     val isRoot = destinations.any { it.route == route }
     val context = LocalContext.current
+    val slideDistance = with(LocalDensity.current) { 8.dp.roundToPx() }
     val navigate: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
     val link: (String) -> Unit = { url ->
         val uri = Uri.parse(url)
@@ -39,6 +48,18 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
         if (incoming?.scheme == "https") modrinthRoute(incoming.host, incoming.pathSegments)?.let(navigate)
         if (incoming != null) consumeUri()
     }
+
+    fun NavGraphBuilder.page(path: String, content: @Composable (NavBackStackEntry) -> Unit) {
+        composable(path) { screen ->
+            // Navigation can keep an outgoing entry composed while it saves the screen state.
+            Box(Modifier.fillMaxSize().drawWithContent {
+                if (entry?.id == screen.id) drawContent()
+            }) {
+                content(screen)
+            }
+        }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 740.dp
         Scaffold(
@@ -77,38 +98,43 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                 NavHost(
                     nav,
                     startDestination = "discover",
-                    modifier = Modifier.weight(1f),
-                    enterTransition = { EnterTransition.None },
+                    modifier = Modifier.weight(1f).fillMaxHeight().clipToBounds(),
+                    enterTransition = {
+                        fadeIn(tween(durationMillis = 160)) + slideInVertically(
+                            animationSpec = tween(durationMillis = 180, easing = LinearOutSlowInEasing),
+                            initialOffsetY = { slideDistance },
+                        )
+                    },
                     exitTransition = { ExitTransition.None },
                 ) {
-                    composable("discover") { Discover(hiltViewModel(), navigate) }
-                    composable("project/{id}") { ProjectScreen(hiltViewModel(), it.arguments!!.getString("id")!!, navigate, link) }
-                    composable("privateProject/{id}") {
+                    page("discover") { Discover(hiltViewModel(), navigate) }
+                    page("project/{id}") { ProjectScreen(hiltViewModel(), it.arguments!!.getString("id")!!, navigate, link) }
+                    page("privateProject/{id}") {
                         ProjectScreen(hiltViewModel(), it.arguments!!.getString("id")!!, navigate, link, private = true)
                     }
-                    composable("version/{id}") {
+                    page("version/{id}") {
                         VersionScreen(hiltViewModel(), "v2/version/${it.arguments!!.getString("id")!!}", navigate, link)
                     }
-                    composable("projectVersion/{project}/{version}") {
+                    page("projectVersion/{project}/{version}") {
                         val args = it.arguments!!
                         VersionScreen(hiltViewModel(), "v2/project/${args.getString("project")}/version/${args.getString("version")}", navigate, link)
                     }
-                    composable("privateVersion/{id}") {
+                    page("privateVersion/{id}") {
                         VersionScreen(hiltViewModel(), "v2/version/${it.arguments!!.getString("id")!!}", navigate, link, private = true)
                     }
-                    composable("user/{id}") { PublicResource(hiltViewModel(), "user", it.arguments!!.getString("id")!!, navigate, link) }
-                    composable("collection/{id}") { PublicResource(hiltViewModel(), "collection", it.arguments!!.getString("id")!!, navigate, link) }
-                    composable("privateCollection/{id}") {
+                    page("user/{id}") { PublicResource(hiltViewModel(), "user", it.arguments!!.getString("id")!!, navigate, link) }
+                    page("collection/{id}") { PublicResource(hiltViewModel(), "collection", it.arguments!!.getString("id")!!, navigate, link) }
+                    page("privateCollection/{id}") {
                         PublicResource(hiltViewModel(), "collection", it.arguments!!.getString("id")!!, navigate, link, private = true)
                     }
-                    composable("organization/{id}") { PublicResource(hiltViewModel(), "organization", it.arguments!!.getString("id")!!, navigate, link) }
-                    composable("library") { LibraryScreen(hiltViewModel(), navigate) }
-                    composable("settings") { SettingsScreen(hiltViewModel(), navigate, link) }
-                    composable("news") { NewsScreen(hiltViewModel(), link) }
-                    composable("account") { AccountScreen(hiltViewModel(), navigate, link) }
-                    composable("dashboard") { DashboardScreen(hiltViewModel(), navigate, link) }
-                    composable("editor/{id}") { ProjectEditor(hiltViewModel(), it.arguments!!.getString("id")!!, navigate, link) }
-                    composable("thread/{id}") { ThreadScreen(hiltViewModel(), it.arguments!!.getString("id")!!, link) }
+                    page("organization/{id}") { PublicResource(hiltViewModel(), "organization", it.arguments!!.getString("id")!!, navigate, link) }
+                    page("library") { LibraryScreen(hiltViewModel(), navigate) }
+                    page("settings") { SettingsScreen(hiltViewModel(), navigate, link) }
+                    page("news") { NewsScreen(hiltViewModel(), link) }
+                    page("account") { AccountScreen(hiltViewModel(), navigate, link) }
+                    page("dashboard") { DashboardScreen(hiltViewModel(), navigate, link) }
+                    page("editor/{id}") { ProjectEditor(hiltViewModel(), it.arguments!!.getString("id")!!, navigate, link) }
+                    page("thread/{id}") { ThreadScreen(hiltViewModel(), it.arguments!!.getString("id")!!, link) }
                 }
             }
         }

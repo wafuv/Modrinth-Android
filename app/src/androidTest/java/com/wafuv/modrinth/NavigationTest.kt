@@ -28,6 +28,20 @@ class NavigationTest {
     }
 
     @Test
+    fun switchesTabsAndReturnsToDiscoverOnSystemBack() {
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("About the app").assertExists()
+        compose.onNodeWithText("Library").performClick()
+        compose.onNodeWithText("Tools").assertIsDisplayed()
+        compose.onNodeWithText("About the app").assertDoesNotExist()
+
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+        compose.onNodeWithText("Filters").assertIsDisplayed()
+        compose.onNodeWithText("Tools").assertDoesNotExist()
+    }
+
+    @Test
     fun backButtonIsBelowStatusBarAndRespondsToTouch() {
         compose.onNodeWithText("Settings").performClick()
         compose.onNodeWithText("Modrinth News").performScrollTo().performClick()
