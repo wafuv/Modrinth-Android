@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -77,10 +79,10 @@ fun PublicResource(
                 if (kind == "user") {
                     Text(listOf(profile.string("role"), profile.string("created").shortDate()).filter(String::isNotBlank).joinToString(" · "))
                     if (profile.string("badges").toLongOrNull()?.let { it > 0 } == true) Text("✦ ${profile.string("badges")}")
-                    if (signedIn) TextButton(onClick = { report = true }) { Text("Report profile") }
+                    if (signedIn) TextButton(onClick = { report = true }) { Text(stringResource(R.string.report_profile)) }
                 }
                 if (kind == "collection" && profile.string("status") != "private") {
-                    TextButton(onClick = { shareText(context, "https://modrinth.com/collection/$id") }) { Text("Share") }
+                    TextButton(onClick = { shareText(context, "https://modrinth.com/collection/$id") }) { Text(stringResource(R.string.action_share)) }
                 }
             }
         }
@@ -91,7 +93,7 @@ fun PublicResource(
             }
             is Remote.Data -> {
                 if (kind == "user") item(key = "project-stats") { Text(projectStats) }
-                if (projects.isEmpty()) item(key = "projects-empty") { Text("No projects yet.") }
+                if (projects.isEmpty()) item(key = "projects-empty") { Text(stringResource(R.string.no_projects)) }
                 items(projects, key = { "project/${it.string("id")}" }, contentType = { "project" }) {
                     ProjectListTile(it, open)
                 }
@@ -128,7 +130,7 @@ fun PublicResource(
 
 @Composable
 fun ProjectList(projects: List<JsonObject>, open: (String) -> Unit, private: Boolean = false) {
-    if (projects.isEmpty()) Text("No projects yet.", Modifier.padding(vertical = 8.dp))
+    if (projects.isEmpty()) Text(stringResource(R.string.no_projects), Modifier.padding(vertical = 8.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         projects.forEach { ProjectListTile(it, open, private) }
     }
@@ -155,7 +157,7 @@ private fun ProjectListTile(project: JsonObject, open: (String) -> Unit, private
 @Composable
 private fun ResourceLinks(items: List<JsonObject>, type: String, open: (String) -> Unit) {
     if (items.isEmpty()) return
-    Text(if (type == "collection") "Collections" else "Organizations",
+    Text(stringResource(if (type == "collection") R.string.account_collections else R.string.organizations),
         Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
     items.forEach {
         TextButton(onClick = { open("$type/${it.string("id")}") }) { Text(it.string("name").ifEmpty { it.string("title") }) }

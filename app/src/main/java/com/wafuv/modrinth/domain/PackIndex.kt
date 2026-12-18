@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.domain
 
+import com.wafuv.modrinth.R
+import com.wafuv.modrinth.data.UiError
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 import kotlinx.serialization.Serializable
@@ -24,7 +26,7 @@ data class PackFile(
     val env: Map<String, String> = emptyMap(),
 ) {
     fun toDownload(): ReleaseFile = ReleaseFile(
-        url = downloads.firstOrNull { it.startsWith("https://") } ?: error("No HTTPS mirror for $path"),
+        url = downloads.firstOrNull { it.startsWith("https://") } ?: throw UiError(R.string.err_pack_no_mirror, path),
         filename = path.substringAfterLast('/'),
         size = fileSize,
         primary = true,
@@ -41,18 +43,18 @@ fun readPack(input: InputStream, json: Json): PackIndex = ZipInputStream(input).
         while (true) {
             val count = zip.read(buffer)
             if (count < 0) break
-            require(output.size() + count <= 2_000_000) { "Modpack index exceeds 2 MB" }
+            if (output.size() + count > 2_000_000) throw UiError(R.string.err_pack_too_large)
             output.write(buffer, 0, count)
         }
         val bytes = output.toByteArray()
         val index = json.decodeFromString<PackIndex>(bytes.decodeToString())
-        require(index.game == "minecraft" && index.formatVersion == 1) { "Unsupported modpack format" }
-        require(index.files.size <= 2000) { "Modpack contains more than 2000 files" }
-        require(index.files.all { file ->
+        if (index.game != "minecraft" || index.formatVersion != 1) throw UiError(R.string.err_pack_unsupported)
+        if (index.files.size > 2000) throw UiError(R.string.err_pack_too_many_files)
+        if (!index.files.all { file ->
             !file.path.startsWith("/") && '\\' !in file.path &&
                 file.path.split('/').none { it.isBlank() || it == "." || it == ".." } && file.fileSize >= 0
-        }) { "Invalid modpack file path or size" }
+        }) throw UiError(R.string.err_pack_invalid_path)
         return@use index
     }
-    error("modrinth.index.json is missing")
+    throw UiError(R.string.err_pack_missing_index)
 }

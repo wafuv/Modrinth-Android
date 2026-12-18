@@ -1,5 +1,8 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
+import com.wafuv.modrinth.data.UiError
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -34,14 +37,51 @@ fun JsonObject.list(key: String) = get(key)?.arr().orEmpty()
 
 @Composable
 fun typeName(type: String) = when (type) {
-    "mod" -> "Mods"
-    "modpack" -> "Modpacks"
-    "resourcepack" -> "Resource packs"
-    "datapack" -> "Data packs"
-    "plugin" -> "Plugins"
-    "shader" -> "Shaders"
-    "" -> "All projects"
+    "mod" -> stringResource(R.string.type_mods)
+    "modpack" -> stringResource(R.string.type_modpacks)
+    "resourcepack" -> stringResource(R.string.type_resourcepacks)
+    "datapack" -> stringResource(R.string.type_datapacks)
+    "plugin" -> stringResource(R.string.type_plugins)
+    "shader" -> stringResource(R.string.type_shaders)
+    "" -> stringResource(R.string.all_projects)
     else -> type.titleCase()
+}
+
+/** Localizes the fixed values of the Modrinth API that the app shows as labels. Any other text is returned as it is. */
+@Composable
+fun enumText(value: String): String {
+    val id: Int? = when (value) {
+        "required" -> R.string.enum_required
+        "optional" -> R.string.enum_optional
+        "unsupported" -> R.string.enum_unsupported
+        "unknown" -> R.string.enum_unknown
+        "release" -> R.string.enum_release
+        "beta" -> R.string.enum_beta
+        "alpha" -> R.string.enum_alpha
+        "listed" -> R.string.enum_listed
+        "unlisted" -> R.string.enum_unlisted
+        "archived" -> R.string.enum_archived
+        "draft" -> R.string.enum_draft
+        "processing" -> R.string.enum_processing
+        "approved" -> R.string.enum_approved
+        "rejected" -> R.string.enum_rejected
+        "withheld" -> R.string.enum_withheld
+        "scheduled" -> R.string.enum_scheduled
+        "private" -> R.string.enum_private
+        "off" -> R.string.enum_off
+        "downloads" -> R.string.enum_downloads
+        "views" -> R.string.enum_views
+        "revenue" -> R.string.enum_revenue
+        "country" -> R.string.enum_country
+        "domain" -> R.string.enum_domain
+        "version_id" -> R.string.enum_version_id
+        "mod" -> R.string.enum_mod
+        "modpack" -> R.string.enum_modpack
+        "incompatible" -> R.string.enum_incompatible
+        "embedded" -> R.string.enum_embedded
+        else -> null
+    }
+    return if (id != null) stringResource(id) else value
 }
 
 @Composable
@@ -97,23 +137,24 @@ fun Tag(text: String) {
 
 @Composable
 fun failureText(error: Throwable): String = when {
-    error is ApiFailure && error.code == 401 -> "Sign in with a valid token."
-    error is ApiFailure && error.code == 403 -> "Your account or token lacks permission."
-    error is ApiFailure && error.code == 404 -> "This item is missing or private."
-    error is ApiFailure && error.code == 429 -> "Rate limit reached. Try again in ${error.retrySeconds}s."
+    error is UiError -> stringResource(error.res, *error.args)
+    error is ApiFailure && error.code == 401 -> stringResource(R.string.error_sign_in)
+    error is ApiFailure && error.code == 403 -> stringResource(R.string.error_forbidden)
+    error is ApiFailure && error.code == 404 -> stringResource(R.string.error_not_found)
+    error is ApiFailure && error.code == 429 -> stringResource(R.string.error_rate_limit, error.retrySeconds)
     error is ApiFailure -> {
         val detail = runCatching { Json.parseToJsonElement(error.detail.orEmpty()).obj().string("description") }.getOrNull()
-        detail?.takeIf(String::isNotBlank) ?: "Modrinth returned HTTP ${error.code}."
+        detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.error_http, error.code)
     }
-    error is IOException -> "Cannot connect or read the requested data."
-    else -> error.localizedMessage ?: "Something went wrong."
+    error is IOException -> stringResource(R.string.error_network)
+    else -> error.localizedMessage ?: stringResource(R.string.error_generic)
 }
 
 @Composable
 fun Failure(error: Throwable, retry: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(failureText(error), color = MaterialTheme.colorScheme.error)
-        OutlinedButton(onClick = retry) { Text("Retry") }
+        OutlinedButton(onClick = retry) { Text(stringResource(R.string.action_retry)) }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.wafuv.modrinth.ui
 
+import com.wafuv.modrinth.R
 import android.content.Context
 import androidx.work.*
 import com.wafuv.modrinth.data.*
@@ -36,19 +37,19 @@ class TransferController @Inject constructor(
                     val dep = if (dependency.versionId != null) {
                         repository.json.decodeFromJsonElement<Version>(repository.get("v2/version/${dependency.versionId}"))
                     } else {
-                        val project = dependency.projectId ?: error("No project ID for ${dependency.filename.orEmpty()}")
+                        val project = dependency.projectId ?: throw UiError(R.string.err_no_project_id, dependency.filename.orEmpty())
                         val compatible = repository.get("v2/project/$project/version", mapOf(
                             "game_versions" to repository.json.encodeToString(ListSerializer(String.serializer()), release.gameVersions),
                             "loaders" to repository.json.encodeToString(ListSerializer(String.serializer()), release.loaders),
                         ))
                         val candidates = repository.json.decodeFromJsonElement<List<Version>>(compatible)
                         candidates.firstOrNull { it.type == "release" } ?: candidates.firstOrNull()
-                        ?: error("No compatible version for $project")
+                        ?: throw UiError(R.string.err_no_compatible_version, project)
                     }
                     if (!visited.add(dep.id)) continue
-                    check(visited.size <= 250) { "Too many dependencies" }
+                    if (visited.size > 250) throw UiError(R.string.err_too_many_dependencies)
                     files += dep.files.firstOrNull { it.primary } ?: dep.files.firstOrNull()
-                        ?: error("Missing download for ${dep.name}")
+                        ?: throw UiError(R.string.err_missing_download, dep.name)
                     walk(dep)
                 }
             }

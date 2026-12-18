@@ -6,7 +6,7 @@ An unofficial Modrinth client with a native Kotlin and Jetpack Compose interface
 
 ## Installation
 
-Download the signed APK from [GitHub Releases](https://github.com/wafuv/Modrinth-Android/releases). For an installation over ADB, run `adb install Modrinth-Client-1.0.0.apk`.
+Download the signed APK from [GitHub Releases](https://github.com/wafuv/Modrinth-Android/releases). For an installation over ADB, run `adb install -r` with the path to the downloaded APK.
 
 ## Building
 
@@ -23,6 +23,12 @@ Run these commands from PowerShell.
 On macOS and Linux, use `./gradlew`. Connect a device with ADB enabled or start an emulator to run `connectedDebugAndroidTest`. Use `:app:assembleDebugAndroidTest` to build the instrumentation APK without a device.
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. To produce an optimized release candidate, run `:app:assembleRelease`. The release variant enables R8 and resource shrinking. To sign an APK in Android Studio, use **Build → Generate Signed App Bundle or APK** with your release keystore.
+
+## Localization
+
+English is the default language in `app/src/main/res/values`. The app follows the system language and falls back to English for languages it does not include. It is translated into Russian, Ukrainian, Polish, Czech, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Japanese, Korean, Simplified Chinese (`zh-rCN`) and Traditional Chinese (`zh-rTW`).
+
+Read interface text from string resources using `stringResource` or `pluralStringResource`. Use numbered arguments such as `%1$s` and `%1$d`. To report an error without a `Context`, throw `UiError(R.string.name, args…)` so the UI can resolve the message in the current language. `LocalizationResourcesTest` checks resource keys, format arguments and the plural categories for each language. Navigation tests get their expected labels from the resources.
 
 ## GitHub Actions
 
@@ -46,7 +52,7 @@ The application packages are under `app/src/main/java/com/wafuv/modrinth`.
 - Bookmark projects without an account. Download files and required dependencies with SHA-1 and SHA-512 verification, pause or resume downloads, and export through the Android file picker. Identify a file by its hash or import a `.mrpack` index to download its files.
 - Sign in with a Modrinth personal access token (PAT) to follow projects, manage collections and notifications, and edit your profile. Include `USER_READ` when creating the token. Each additional operation requires its corresponding permission.
 - Manage projects, versions, teams and organizations from the creator dashboard. View downloads, views and revenue over a selected period, export CSV, and check balances and payout history.
-- Use the trending projects widget, track compatible updates and read the official RSS feed. The app interface is in English and supports light, dark, AMOLED and Material You themes.
+- Use the trending projects widget, track compatible updates and read the official RSS feed. The app supports light, dark, AMOLED and Material You themes.
 
 ## API and integration limits
 

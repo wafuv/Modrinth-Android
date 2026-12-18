@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,10 +20,10 @@ fun WatchDialog(vm: ResourceViewModel, project: Project, close: () -> Unit) {
     var loader by rememberSaveable { mutableStateOf("") }
     val watches by remember { vm.local.watches() }.collectAsStateWithLifecycle(emptyList())
     val context = LocalContext.current
-    AlertDialog(onDismissRequest = close, title = { Text("Track compatible updates") },
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.watch_title)) },
         text = { Column {
-            OptionMenu("Game version", game, project.gameVersions, { game = it }, false)
-            OptionMenu("Loader", loader, project.loaders, { loader = it }, false)
+            OptionMenu(stringResource(R.string.game_version), game, project.gameVersions, { game = it }, false)
+            OptionMenu(stringResource(R.string.loader), loader, project.loaders, { loader = it }, false)
             watches.filter { it.project == project.id }.forEach { tracked ->
                 TextButton(onClick = { vm.action { vm.local.removeWatch(tracked.key) } }) {
                     Text("×  ${tracked.game} · ${tracked.loader}")
@@ -37,6 +39,6 @@ fun WatchDialog(vm: ResourceViewModel, project: Project, close: () -> Unit) {
                 UpdateWatch.schedule(context, vm.settings.observe("wifi").first() == "true")
                 close()
             }
-        }) { Text("Track") } },
-        dismissButton = { TextButton(onClick = close) { Text("Close") } })
+        }) { Text(stringResource(R.string.watch_track)) } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_close)) } })
 }

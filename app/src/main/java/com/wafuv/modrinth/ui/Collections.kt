@@ -1,5 +1,8 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.wafuv.modrinth.R
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,9 +21,9 @@ fun CollectionList(vm: ResourceViewModel, user: String, open: (String) -> Unit) 
     val request = Request("v3/user/$user/collections", true)
     var editing by remember { mutableStateOf<JsonObject?>(null) }
     var removing by remember { mutableStateOf<String?>(null) }
-    Button(onClick = { editing = buildJsonObject {} }) { Text("New collection") }
+    Button(onClick = { editing = buildJsonObject {} }) { Text(stringResource(R.string.collection_new)) }
     Loaded(vm, request) { response ->
-        if (response.arr().isEmpty()) Text("No collections yet.")
+        if (response.arr().isEmpty()) Text(stringResource(R.string.collection_none))
         response.arr().forEach { entry ->
             val item = entry.obj()
             val id = item.string("id")
@@ -28,14 +31,16 @@ fun CollectionList(vm: ResourceViewModel, user: String, open: (String) -> Unit) 
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(item.string("name"), style = MaterialTheme.typography.titleMedium)
                     Text(item.string("description"))
-                    Text("${item.string("status")} · ${item.strings("projects").size}")
+                    val count = item.strings("projects").size
+                    Text(enumText(item.string("status")) + " · " +
+                        pluralStringResource(R.plurals.collection_projects_count, count, count))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { open("privateCollection/$id") }) { Text("Open") }
-                        TextButton(onClick = { editing = item }) { Text("Edit") }
+                        TextButton(onClick = { open("privateCollection/$id") }) { Text(stringResource(R.string.action_open)) }
+                        TextButton(onClick = { editing = item }) { Text(stringResource(R.string.action_edit)) }
                         if (item.string("status") != "private") TextButton(onClick = {
                             shareText(context, "https://modrinth.com/collection/$id")
-                        }) { Text("Share") }
-                        TextButton(onClick = { removing = id }) { Text("Delete") }
+                        }) { Text(stringResource(R.string.action_share)) }
+                        TextButton(onClick = { removing = id }) { Text(stringResource(R.string.action_delete)) }
                     }
                 }
             }
@@ -45,7 +50,7 @@ fun CollectionList(vm: ResourceViewModel, user: String, open: (String) -> Unit) 
         CollectionEditor(vm, item, close = { editing = null }, reload = { vm.load(request, true) })
     }
     removing?.let { id ->
-        ConfirmDialog("Delete this collection?", close = { removing = null }, proceed = {
+        ConfirmDialog(stringResource(R.string.collection_delete_confirm), close = { removing = null }, proceed = {
             vm.action {
                 vm.repository.write("DELETE", "v3/collection/$id")
                 removing = null
@@ -63,13 +68,13 @@ private fun CollectionEditor(vm: ResourceViewModel, item: JsonObject, close: () 
     var description by rememberSaveable(id) { mutableStateOf(item.string("description")) }
     var projects by rememberSaveable(id) { mutableStateOf(item.strings("projects").joinToString(", ")) }
     var status by rememberSaveable(id) { mutableStateOf(item.string("status").ifEmpty { "private" }) }
-    AlertDialog(onDismissRequest = close, title = { Text("Collection") },
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.collection_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            Field("Name", name) { name = it }
-            Field("Description", description) { description = it }
-            Field("Project IDs separated by commas", projects) { projects = it }
-            OptionMenu("Visibility", status, listOf("private", "unlisted", "listed"), { status = it }, allowClear = false)
-            if (createdId.isNotBlank()) ImageButton("Change icon") { context, uri, extension ->
+            Field(stringResource(R.string.field_name), name) { name = it }
+            Field(stringResource(R.string.field_description), description) { description = it }
+            Field(stringResource(R.string.collection_project_ids), projects) { projects = it }
+            OptionMenu(stringResource(R.string.collection_visibility), status, listOf("private", "unlisted", "listed"), { status = it }, allowClear = false)
+            if (createdId.isNotBlank()) ImageButton(stringResource(R.string.change_icon)) { context, uri, extension ->
                 vm.action { vm.repository.write("PATCH", "v3/collection/$createdId/icon?ext=$extension", body = uriBody(context, uri)); reload() }
             }
             ActionStatus(vm)
@@ -94,18 +99,18 @@ private fun CollectionEditor(vm: ResourceViewModel, item: JsonObject, close: () 
                 reload()
                 close()
             }
-        }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = close) { Text("Close") } })
+        }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_close)) } })
 }
 
 @Composable
 fun AddToCollection(vm: ResourceViewModel, project: String, close: () -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text("Add to collection") },
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.project_add_to_collection)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Loaded(vm, Request("v2/user", true)) { current ->
                 val request = Request("v3/user/${current.obj().string("id")}/collections", true)
                 Loaded(vm, request) { response ->
-                    if (response.arr().isEmpty()) Text("Create a collection from the Account tab.")
+                    if (response.arr().isEmpty()) Text(stringResource(R.string.collection_create_hint))
                     response.arr().forEach { entry ->
                         val item = entry.obj()
                         val id = item.string("id")
@@ -125,5 +130,5 @@ fun AddToCollection(vm: ResourceViewModel, project: String, close: () -> Unit) {
             }
             ActionStatus(vm)
         } },
-        confirmButton = { TextButton(onClick = close) { Text("Done") } })
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_done)) } })
 }

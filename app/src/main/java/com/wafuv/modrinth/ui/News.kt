@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -32,21 +34,21 @@ fun NewsScreen(vm: ResourceViewModel, link: (String) -> Unit) {
     val article = articles?.firstOrNull { it.url == selected }
     if (article != null) {
         ScreenColumn {
-            TextButton(onClick = { selected = "" }) { Text("All news") }
+            TextButton(onClick = { selected = "" }) { Text(stringResource(R.string.news_all)) }
             Text(article.title, style = MaterialTheme.typography.headlineMedium)
             Text(article.date, style = MaterialTheme.typography.labelMedium)
             Markdown(article.body.ifBlank { article.summary }, link)
-            TextButton(onClick = { shareText(context, article.url) }) { Text("Share") }
+            TextButton(onClick = { shareText(context, article.url) }) { Text(stringResource(R.string.action_share)) }
         }
     } else {
         LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Text("Modrinth News", style = MaterialTheme.typography.headlineLarge)
-                TextButton(onClick = { refresh++ }) { Text("Refresh") }
+                Text(stringResource(R.string.news_title), style = MaterialTheme.typography.headlineLarge)
+                TextButton(onClick = { refresh++ }) { Text(stringResource(R.string.action_refresh)) }
                 val error = failure
                 if (error != null) Failure(error) { refresh++ }
                 else if (articles == null) Loading()
-                else if (articles.orEmpty().isEmpty()) Text("No articles.")
+                else if (articles.orEmpty().isEmpty()) Text(stringResource(R.string.news_empty))
             }
             items(articles.orEmpty(), key = { it.url }) { item ->
                 ProjectTile(item.title, item.summary, null, { selected = item.url }, stats = item.date)

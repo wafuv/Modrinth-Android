@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -54,7 +56,11 @@ fun ProjectScreen(
         var report by rememberSaveable { mutableStateOf(false) }
         var collection by rememberSaveable { mutableStateOf(false) }
         var watch by rememberSaveable { mutableStateOf(false) }
-        val labels = listOf("Description", "Gallery", "Changelog", "Versions", "Details")
+        val labels = listOf(
+            stringResource(R.string.tab_description), stringResource(R.string.tab_gallery),
+            stringResource(R.string.tab_changelog), stringResource(R.string.tab_versions),
+            stringResource(R.string.tab_details),
+        )
         val versionItems = if (tab in 2..3) projectVersionItems(vm, versionRoute, tab == 2, open, link) else null
         val galleryRows = remember(project.gallery) { project.gallery.chunked(2) }
         LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -64,32 +70,32 @@ fun ProjectScreen(
                     Column {
                         Text(typeName(project.type), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         Text(project.title, style = MaterialTheme.typography.headlineMedium)
-                        Text("↓ ${project.downloads.formatted()}   ♡ ${project.followers.formatted()}   ·   ${project.status}")
+                        Text("↓ ${project.downloads.formatted()}   ♡ ${project.followers.formatted()}   ·   ${enumText(project.status)}")
                     }
                 }
             }
             item { Text(project.description, style = MaterialTheme.typography.bodyLarge) }
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Button(onClick = { tab = 3 }) { Text("Download") }
+                    Button(onClick = { tab = 3 }) { Text(stringResource(R.string.action_download)) }
                     OutlinedButton(onClick = {
                         vm.action {
                             if (saved) vm.local.removeBookmark(project.id)
                             else vm.local.bookmark(Bookmark(project.id, project.title, project.description, project.icon))
                         }
-                    }) { Text(if (saved) "★ Saved" else "☆ Save") }
-                    TextButton(onClick = { shareText(context, project.shareUrl) }) { Text("Share") }
-                    TextButton(onClick = { qr = true }) { Text("QR") }
-                    if (!private) TextButton(onClick = { watch = true }) { Text("Track updates") }
+                    }) { Text(stringResource(if (saved) R.string.project_saved else R.string.project_save)) }
+                    TextButton(onClick = { shareText(context, project.shareUrl) }) { Text(stringResource(R.string.action_share)) }
+                    TextButton(onClick = { qr = true }) { Text(stringResource(R.string.project_qr)) }
+                    if (!private) TextButton(onClick = { watch = true }) { Text(stringResource(R.string.project_track)) }
                     if (signedIn) {
                         FollowProject(vm, project.id)
-                        TextButton(onClick = { collection = true }) { Text("Add to collection") }
-                        TextButton(onClick = { report = true }) { Text("Report") }
+                        TextButton(onClick = { collection = true }) { Text(stringResource(R.string.project_add_to_collection)) }
+                        TextButton(onClick = { report = true }) { Text(stringResource(R.string.project_report)) }
                     }
                     if (private) {
-                        TextButton(onClick = { open("editor/${project.id}") }) { Text("Edit") }
+                        TextButton(onClick = { open("editor/${project.id}") }) { Text(stringResource(R.string.action_edit)) }
                         data.obj().string("thread_id").takeIf(String::isNotBlank)?.let { thread ->
-                            TextButton(onClick = { open("thread/$thread") }) { Text("Moderation") }
+                            TextButton(onClick = { open("thread/$thread") }) { Text(stringResource(R.string.project_moderation)) }
                         }
                     }
                 }
@@ -103,7 +109,7 @@ fun ProjectScreen(
             when (tab) {
                 0 -> item { Markdown(project.body, link) }
                 1 -> {
-                    if (project.gallery.isEmpty()) item { Text("The gallery is empty.") }
+                    if (project.gallery.isEmpty()) item { Text(stringResource(R.string.gallery_empty)) }
                     items(
                         count = galleryRows.size,
                         key = { index -> "gallery/$index/${galleryRows[index].first().url}" },
@@ -136,24 +142,25 @@ fun ProjectScreen(
 
 @Composable
 private fun Details(vm: ResourceViewModel, project: Project, open: (String) -> Unit, link: (String) -> Unit) {
-    Text("Compatibility", style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.details_compatibility), style = MaterialTheme.typography.titleLarge)
     Text(project.loaders.joinToString(" · "))
     Text(project.gameVersions.joinToString(", "))
-    Text("Client" + " • ${project.client}    " + "Server" + " • ${project.server}")
+    Text(stringResource(R.string.label_client, enumText(project.client)) + "    " +
+        stringResource(R.string.label_server, enumText(project.server)))
     HorizontalDivider(Modifier.padding(vertical = 12.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        (listOf("Issues" to project.issues, "Source" to project.source,
-            "Wiki" to project.wiki, "Discord" to project.discord) +
+        (listOf(stringResource(R.string.link_issues) to project.issues, stringResource(R.string.link_source) to project.source,
+            stringResource(R.string.link_wiki) to project.wiki, "Discord" to project.discord) +
             project.donations.orEmpty().map { it.platform to it.url }).forEach { (label, url) ->
             if (!url.isNullOrBlank()) AssistChip(onClick = { link(url) }, label = { Text(label) })
         }
     }
-    Text("License" + " • " + project.license?.name.orEmpty())
+    Text(stringResource(R.string.details_license, project.license?.name.orEmpty()))
     project.license?.url?.let { TextButton(onClick = { link(it) }) { Text(project.license.id) } }
-    Text("Published" + " • ${project.published.shortDate()}")
-    Text("Updated" + " • ${project.updated.shortDate()}")
+    Text(stringResource(R.string.details_published, project.published.shortDate()))
+    Text(stringResource(R.string.details_updated, project.updated.shortDate()))
     Text("ID • ${project.id}")
-    Text("Team", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.team), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
     val organizationRequest = Request("v3/project/${project.id}/organization")
     val organizationFlow = remember(vm, organizationRequest) { vm.observe(organizationRequest) }
     val organization by organizationFlow.collectAsStateWithLifecycle()
@@ -244,16 +251,16 @@ private fun projectVersionItems(
     }
     if (fullCompare && !changelog) {
         AlertDialog(
-            onDismissRequest = { fullCompare = false }, title = { Text("Compare versions") },
+            onDismissRequest = { fullCompare = false }, title = { Text(stringResource(R.string.compare_versions)) },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                 catalog.versions.filter { it.id in compare }.forEach { version ->
                     Text(version.name, style = MaterialTheme.typography.titleMedium)
-                    Text("${version.type} · ${version.date.shortDate()}\n${version.gameVersions.joinToString()}\n${version.loaders.joinToString()}")
+                    Text("${enumText(version.type)} · ${version.date.shortDate()}\n${version.gameVersions.joinToString()}\n${version.loaders.joinToString()}")
                     Markdown(version.changelog.orEmpty(), link)
                     HorizontalDivider(Modifier.padding(vertical = 10.dp))
                 }
             } },
-            confirmButton = { TextButton(onClick = { fullCompare = false }) { Text("Done") } },
+            confirmButton = { TextButton(onClick = { fullCompare = false }) { Text(stringResource(R.string.action_done)) } },
         )
     }
 
@@ -263,26 +270,26 @@ private fun projectVersionItems(
         if (!changelog) item(key = "version-filters", contentType = "version-filters") {
             Column {
                 OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Find a version") })
+                    label = { Text(stringResource(R.string.version_search)) })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionMenu("Game version", game, catalog.gameVersions) { game = it }
-                    OptionMenu("Loader", loader, catalog.loaders) { loader = it }
-                    OptionMenu("Release type", releaseType, listOf("release", "beta", "alpha")) { releaseType = it }
+                    OptionMenu(stringResource(R.string.game_version), game, catalog.gameVersions) { game = it }
+                    OptionMenu(stringResource(R.string.loader), loader, catalog.loaders) { loader = it }
+                    OptionMenu(stringResource(R.string.release_type), releaseType, listOf("release", "beta", "alpha")) { releaseType = it }
                     TextButton(onClick = { fullCompare = true }, enabled = compare.size == 2) {
-                        Text("Compare (${compare.size}/2)")
+                        Text(stringResource(R.string.compare_count, compare.size))
                     }
                 }
             }
         }
         if (filtered.isEmpty()) item(key = "version-empty") {
-            Text("No versions found.", Modifier.padding(8.dp))
+            Text(stringResource(R.string.versions_empty), Modifier.padding(8.dp))
         }
         items(filtered, key = { "$rowType/${it.id}" }, contentType = { rowType }) { version ->
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ListItem(
                         headlineContent = { Text(version.name) },
-                        supportingContent = { Text("${version.number} · ${version.type} · ${version.date.shortDate()}\n${version.loaders.joinToString()}") },
+                        supportingContent = { Text("${version.number} · ${enumText(version.type)} · ${version.date.shortDate()}\n${version.loaders.joinToString()}") },
                         modifier = Modifier.weight(1f).clickable { open("$route/${version.id}") },
                     )
                     if (!changelog) Checkbox(version.id in compare, { checked ->
@@ -303,10 +310,10 @@ fun OptionMenu(title: String, value: String, options: List<String>, change: (Str
 fun OptionMenu(title: String, value: String, options: List<String>, change: (String) -> Unit, allowClear: Boolean) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }) { Text(value.ifBlank { title } + " ▾") }
+        OutlinedButton(onClick = { expanded = true }) { Text((if (value.isBlank()) title else enumText(value)) + " ▾") }
         DropdownMenu(expanded, { expanded = false }) {
             (if (allowClear) listOf("") + options else options).distinct().forEach {
-                DropdownMenuItem(text = { Text(it.ifBlank { "Any" }) },
+                DropdownMenuItem(text = { Text(if (it.isBlank()) stringResource(R.string.filter_any) else enumText(it)) },
                     onClick = { change(it); expanded = false })
             }
         }
@@ -323,24 +330,24 @@ fun VersionScreen(vm: ResourceViewModel, endpoint: String, open: (String) -> Uni
         LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Text(version.name, style = MaterialTheme.typography.headlineMedium)
-                Text("${version.number} · ${version.type} · ${version.date.shortDate()} · ↓ ${version.downloads.formatted()}")
+                Text("${version.number} · ${enumText(version.type)} · ${version.date.shortDate()} · ↓ ${version.downloads.formatted()}")
                 Text(version.gameVersions.joinToString() + "  •  " + version.loaders.joinToString())
-                TextButton(onClick = { open("project/${version.projectId}") }) { Text("Open project") }
-                if (signedIn) TextButton(onClick = { report = true }) { Text("Report version") }
+                TextButton(onClick = { open("project/${version.projectId}") }) { Text(stringResource(R.string.version_open_project)) }
+                if (signedIn) TextButton(onClick = { report = true }) { Text(stringResource(R.string.version_report)) }
                 ActionStatus(vm)
             }
             items(version.files, key = { it.filename }) { file ->
                 Card {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(file.filename, style = MaterialTheme.typography.titleMedium)
-                        Text(android.text.format.Formatter.formatShortFileSize(LocalContext.current, file.size) +
-                            if (file.primary) " · " + "Primary" else "")
+                        val size = android.text.format.Formatter.formatShortFileSize(LocalContext.current, file.size)
+                        Text(if (file.primary) stringResource(R.string.file_primary, size) else size)
                         file.hashes.forEach { (algorithm, hash) -> Text("$algorithm  $hash", style = MaterialTheme.typography.bodySmall) }
-                        Button(onClick = { selected = file }) { Text("Download") }
+                        Button(onClick = { selected = file }) { Text(stringResource(R.string.action_download)) }
                     }
                 }
             }
-            if (version.dependencies.isNotEmpty()) item { Text("Dependencies", style = MaterialTheme.typography.titleLarge) }
+            if (version.dependencies.isNotEmpty()) item { Text(stringResource(R.string.dependencies), style = MaterialTheme.typography.titleLarge) }
             items(version.dependencies) { dependency ->
                 val projectId = dependency.projectId
                 val versionId = dependency.versionId
@@ -352,11 +359,11 @@ fun VersionScreen(vm: ResourceViewModel, endpoint: String, open: (String) -> Uni
                 if (req != null) {
                     Loaded(vm, req) { item ->
                         ListItem(headlineContent = { Text(item.obj().string(if (projectId != null) "title" else "name")) },
-                            supportingContent = { Text(dependency.type) }, modifier = Modifier.clickable {
+                            supportingContent = { Text(enumText(dependency.type)) }, modifier = Modifier.clickable {
                                 if (projectId != null) open("project/$projectId") else open("version/$versionId")
                             })
                     }
-                } else Text("${dependency.type} · ${dependency.filename.orEmpty()}")
+                } else Text("${enumText(dependency.type)} · ${dependency.filename.orEmpty()}")
             }
             item { Markdown(version.changelog.orEmpty(), link) }
         }
@@ -364,14 +371,14 @@ fun VersionScreen(vm: ResourceViewModel, endpoint: String, open: (String) -> Uni
             val dismiss = { selected = null }
             if (version.dependencies.any { it.type == "required" }) {
                 AlertDialog(onDismissRequest = dismiss,
-                    title = { Text("Download dependencies?") },
-                    text = { Text("Include compatible required dependencies.") },
+                    title = { Text(stringResource(R.string.dependency_dialog_title)) },
+                    text = { Text(stringResource(R.string.dependency_dialog_text)) },
                     confirmButton = { TextButton(onClick = {
                         vm.action { vm.transfers.enqueueVersion(version, file, true) }; dismiss()
-                    }) { Text("Include") } },
+                    }) { Text(stringResource(R.string.action_include)) } },
                     dismissButton = { TextButton(onClick = {
                         vm.action { vm.transfers.enqueueVersion(version, file, false) }; dismiss()
-                    }) { Text("File only") } },
+                    }) { Text(stringResource(R.string.file_only)) } },
                 )
             } else {
                 LaunchedEffect(file) { vm.action { vm.transfers.enqueueVersion(version, file, false) }; dismiss() }
@@ -387,7 +394,7 @@ private fun GalleryOverlay(images: List<GalleryImage>, start: Int, close: () -> 
         Surface(Modifier.fillMaxSize()) {
             val pager = rememberPagerState(initialPage = start) { images.size }
             Column(Modifier.fillMaxSize()) {
-                TextButton(onClick = close) { Text("Close" + "  ·  ${pager.currentPage + 1}/${images.size}") }
+                TextButton(onClick = close) { Text(stringResource(R.string.gallery_close_counter, pager.currentPage + 1, images.size)) }
                 HorizontalPager(pager, Modifier.weight(1f)) { index ->
                     val image = images[index]
                     var scale by remember { mutableFloatStateOf(1f) }
@@ -421,7 +428,7 @@ private fun QrDialog(url: String, close: () -> Unit) {
             android.graphics.Bitmap.createBitmap(pixels, 448, 448, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
         }
     }
-    AlertDialog(onDismissRequest = close, title = { Text("Project QR code") },
-        text = { image?.let { androidx.compose.foundation.Image(it, url, Modifier.fillMaxWidth().aspectRatio(1f)) } ?: Loading() },
-        confirmButton = { TextButton(onClick = close) { Text("Done") } })
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.qr_title)) },
+        text = { image?.let { androidx.compose.foundation.Image(it, stringResource(R.string.qr_description, url), Modifier.fillMaxWidth().aspectRatio(1f)) } ?: Loading() },
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_done)) } })
 }

@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,32 +30,33 @@ fun SettingsScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String)
         }
     }
     ScreenColumn {
-        Text("Settings", style = MaterialTheme.typography.headlineLarge)
-        Text("Appearance", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("dark" to "Dark", "light" to "Light",
-                "black" to "AMOLED", "dynamic" to "Material You").forEach { (key, label) ->
+            listOf("dark" to stringResource(R.string.theme_dark), "light" to stringResource(R.string.theme_light),
+                "black" to stringResource(R.string.theme_amoled),
+                "dynamic" to stringResource(R.string.theme_material_you)).forEach { (key, label) ->
                 FilterChip(theme == key, { vm.action { vm.settings.set("theme", key) } }, label = { Text(label) })
             }
         }
         HorizontalDivider()
-        Text("Downloads and sync", style = MaterialTheme.typography.titleLarge)
-        Text(if (folder.isBlank()) "Files stay in the app library."
-        else "Folder" + " • " + android.net.Uri.parse(folder).lastPathSegment.orEmpty())
+        Text(stringResource(R.string.settings_downloads_sync), style = MaterialTheme.typography.titleLarge)
+        Text(if (folder.isBlank()) stringResource(R.string.settings_files_in_library)
+        else stringResource(R.string.settings_folder, android.net.Uri.parse(folder).lastPathSegment.orEmpty()))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            OutlinedButton(onClick = { folderPicker.launch(null) }) { Text("Choose folder") }
+            OutlinedButton(onClick = { folderPicker.launch(null) }) { Text(stringResource(R.string.settings_choose_folder)) }
             if (folder.isNotBlank()) TextButton(onClick = { vm.action { vm.settings.set("downloadFolder", "") } }) {
-                Text("Reset")
+                Text(stringResource(R.string.action_reset))
             }
         }
-        Toggle("Downloads and sync over Wi-Fi only", wifi == "true") { selected ->
+        Toggle(stringResource(R.string.settings_wifi_only), wifi == "true") { selected ->
             vm.action {
                 vm.settings.set("wifi", selected.toString())
                 NotificationSync.schedule(context, sync, selected)
                 if (vm.local.watches().first().isNotEmpty()) UpdateWatch.schedule(context, selected)
             }
         }
-        OptionMenu("Notification sync (min)", sync,
+        OptionMenu(stringResource(R.string.settings_sync_interval), sync,
             listOf("off", "15", "30", "60", "180"), change = { value ->
                 vm.action {
                     vm.settings.set("sync", value)
@@ -62,20 +65,20 @@ fun SettingsScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String)
             }, allowClear = false)
         HorizontalDivider()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { vm.action { vm.local.clearCache() } }) { Text("Clear API cache") }
-            OutlinedButton(onClick = { vm.action { vm.local.clearHistory() } }) { Text("Clear search history") }
+            OutlinedButton(onClick = { vm.action { vm.local.clearCache() } }) { Text(stringResource(R.string.settings_clear_cache)) }
+            OutlinedButton(onClick = { vm.action { vm.local.clearHistory() } }) { Text(stringResource(R.string.settings_clear_history)) }
         }
         ActionStatus(vm)
-        Text("About the app", style = MaterialTheme.typography.titleLarge)
-        Text("Unofficial client. This app is independent of Modrinth.")
+        Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.settings_unofficial))
         Text("made by wafuv", color = MaterialTheme.colorScheme.primary)
-        TextButton(onClick = { open("news") }) { Text("Modrinth News") }
+        TextButton(onClick = { open("news") }) { Text(stringResource(R.string.news_title)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Modrinth" to "https://modrinth.com",
-                "Terms" to "https://modrinth.com/legal/terms",
-                "Privacy" to "https://modrinth.com/legal/privacy",
-                "Rules" to "https://modrinth.com/legal/rules",
-                "Help" to "https://support.modrinth.com/").forEach { (label, url) ->
+                stringResource(R.string.link_terms) to "https://modrinth.com/legal/terms",
+                stringResource(R.string.link_privacy) to "https://modrinth.com/legal/privacy",
+                stringResource(R.string.link_rules) to "https://modrinth.com/legal/rules",
+                stringResource(R.string.link_help) to "https://support.modrinth.com/").forEach { (label, url) ->
                 TextButton(onClick = { link(url) }) { Text(label) }
             }
         }

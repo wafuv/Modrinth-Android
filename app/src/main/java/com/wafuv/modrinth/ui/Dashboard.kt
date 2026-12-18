@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,12 +17,13 @@ import kotlinx.serialization.json.*
 fun DashboardScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String) -> Unit) {
     var pane by rememberSaveable { mutableIntStateOf(0) }
     ScreenColumn {
-        Text("Creator dashboard", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.account_creator_dashboard), style = MaterialTheme.typography.headlineLarge)
         Loaded(vm, Request("v2/user", true)) { user ->
             val id = user.obj().string("id")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Projects", "Organizations",
-                    "Analytics", "Revenue", "Reports").forEachIndexed { index, label ->
+                listOf(stringResource(R.string.projects), stringResource(R.string.organizations),
+                    stringResource(R.string.dashboard_analytics), stringResource(R.string.dashboard_revenue),
+                    stringResource(R.string.dashboard_reports)).forEachIndexed { index, label ->
                     FilterChip(pane == index, { pane = index }, label = { Text(label) })
                 }
             }
@@ -29,12 +32,12 @@ fun DashboardScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String
                     var status by rememberSaveable { mutableStateOf("") }
                     val request = Request("v2/user/$id/projects", true)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(onClick = { open("editor/new") }) { Text("New project") }
-                        TextButton(onClick = { vm.load(request, true) }) { Text("Refresh") }
+                        Button(onClick = { open("editor/new") }) { Text(stringResource(R.string.new_project)) }
+                        TextButton(onClick = { vm.load(request, true) }) { Text(stringResource(R.string.action_refresh)) }
                     }
                     Loaded(vm, request) { projects ->
                         val list = projects.arr().map { it.obj() }
-                        OptionMenu("Status", status, list.map { it.string("status") }.distinct()) { status = it }
+                        OptionMenu(stringResource(R.string.field_status), status, list.map { it.string("status") }.distinct()) { status = it }
                         ProjectList(list.filter { status.isBlank() || it.string("status") == status }, open, private = true)
                     }
                 }
@@ -42,7 +45,7 @@ fun DashboardScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String
                 2 -> Analytics(vm, id)
                 3 -> {
                     TextButton(onClick = { link("https://modrinth.com/dashboard/revenue") }) {
-                        Text("Set up payouts on Modrinth")
+                        Text(stringResource(R.string.dashboard_payouts))
                     }
                     Loaded(vm, Request("v3/payout/balance", true)) { raw ->
                         val payout = raw.obj()
@@ -61,7 +64,7 @@ fun DashboardScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String
                 }
                 4 -> {
                     Loaded(vm, Request("v2/report", true, mapOf("count" to "100"))) { response ->
-                        if (response.arr().isEmpty()) Text("No open reports.")
+                        if (response.arr().isEmpty()) Text(stringResource(R.string.reports_empty))
                         response.arr().forEach { raw ->
                             val report = raw.obj()
                             val thread = report.string("thread_id")
@@ -70,7 +73,7 @@ fun DashboardScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String
                                     Text("${report.string("item_type")} · ${report.string("report_type")}")
                                     Markdown(report.string("body"), link)
                                     if (thread.isNotBlank()) TextButton(onClick = { open("thread/$thread") }) {
-                                        Text("Open discussion")
+                                        Text(stringResource(R.string.reports_open_discussion))
                                     }
                                 }
                             }
@@ -88,13 +91,13 @@ fun ReportDialog(vm: ResourceViewModel, kind: String, id: String, close: () -> U
     var reason by rememberSaveable { mutableStateOf("") }
     var body by rememberSaveable { mutableStateOf("") }
     val busy by vm.actionBusy.collectAsStateWithLifecycle()
-    AlertDialog(onDismissRequest = close, title = { Text("Send a report") },
+    AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.report_title)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Loaded(vm, Request("v2/tag/report_type")) { tags ->
-                OptionMenu("Reason", reason,
+                OptionMenu(stringResource(R.string.report_reason), reason,
                     tags.arr().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }, { reason = it }, false)
             }
-            Field("What happened?", body, multiline = true) { body = it }
+            Field(stringResource(R.string.report_what_happened), body, multiline = true) { body = it }
             ActionStatus(vm)
         } },
         confirmButton = { TextButton(enabled = !busy && reason.isNotBlank() && body.isNotBlank(), onClick = {
@@ -107,8 +110,8 @@ fun ReportDialog(vm: ResourceViewModel, kind: String, id: String, close: () -> U
                 })
                 close()
             }
-        }) { Text("Send") } },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
+        }) { Text(stringResource(R.string.action_send)) } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } })
 }
 
 @Composable
@@ -116,7 +119,7 @@ fun ThreadScreen(vm: ResourceViewModel, id: String, link: (String) -> Unit) {
     val request = Request("v2/thread/$id", true)
     var message by rememberSaveable { mutableStateOf("") }
     ScreenColumn {
-        Text("Discussion", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.thread_title), style = MaterialTheme.typography.headlineMedium)
         Loaded(vm, request) { response ->
             val thread = response.obj()
             val members = thread.list("members").map { it.obj() }.associateBy { it.string("id") }
@@ -133,7 +136,7 @@ fun ThreadScreen(vm: ResourceViewModel, id: String, link: (String) -> Unit) {
                     }
                 }
             }
-            Field("Reply", message, multiline = true) { message = it }
+            Field(stringResource(R.string.thread_reply), message, multiline = true) { message = it }
             Button(enabled = message.isNotBlank(), onClick = {
                 vm.action {
                     vm.repository.write("POST", "v2/thread/$id", buildJsonObject {
@@ -144,7 +147,7 @@ fun ThreadScreen(vm: ResourceViewModel, id: String, link: (String) -> Unit) {
                     message = ""
                     vm.load(request, true)
                 }
-            }) { Text("Reply") }
+            }) { Text(stringResource(R.string.thread_reply)) }
         }
         ActionStatus(vm)
     }

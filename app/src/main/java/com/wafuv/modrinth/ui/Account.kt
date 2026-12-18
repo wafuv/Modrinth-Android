@@ -1,5 +1,8 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
+import com.wafuv.modrinth.data.UiError
 import android.Manifest
 import android.content.Context
 import android.net.Uri
@@ -36,11 +39,11 @@ fun AccountScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String) 
     var pane by rememberSaveable { mutableIntStateOf(0) }
     var token by remember { mutableStateOf("") }
     ScreenColumn {
-        Text("Account", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.nav_account), style = MaterialTheme.typography.headlineLarge)
         if (!signedIn) {
-            Text("Sign in with a Modrinth personal access token. Enable User read and the permissions you plan to use.")
+            Text(stringResource(R.string.account_sign_in_prompt))
             OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Personal access token") }, visualTransformation = PasswordVisualTransformation())
+                label = { Text(stringResource(R.string.account_token)) }, visualTransformation = PasswordVisualTransformation())
             Button(enabled = token.isNotBlank() && !busy, onClick = {
                 val candidate = token.trim()
                 vm.action {
@@ -50,9 +53,9 @@ fun AccountScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String) 
                     vm.load(accountRequest, true)
                     NotificationSync.schedule(context, vm.settings.observe("sync", "off").first(), vm.settings.observe("wifi").first() == "true")
                 }
-            }) { Text("Sign in") }
-            TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text("Create a token on Modrinth") }
-            TextButton(onClick = { link("https://modrinth.com/auth/sign-in") }) { Text("Sign in or register on Modrinth") }
+            }) { Text(stringResource(R.string.account_sign_in)) }
+            TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text(stringResource(R.string.account_create_token)) }
+            TextButton(onClick = { link("https://modrinth.com/auth/sign-in") }) { Text(stringResource(R.string.account_register)) }
         } else Loaded(vm, accountRequest) { data ->
             val user = data.obj()
             val id = user.string("id")
@@ -69,12 +72,13 @@ fun AccountScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String) 
                         NotificationSync.schedule(context, "off", false)
                         pane = 0
                     }
-                }) { Text("Sign out") }
+                }) { Text(stringResource(R.string.account_sign_out)) }
             }
-            Button(onClick = { open("dashboard") }) { Text("Creator dashboard") }
+            Button(onClick = { open("dashboard") }) { Text(stringResource(R.string.account_creator_dashboard)) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Following", "Collections", "Notifications",
-                    "Profile").forEachIndexed { index, label ->
+                listOf(stringResource(R.string.account_following), stringResource(R.string.account_collections),
+                    stringResource(R.string.account_notifications),
+                    stringResource(R.string.account_profile)).forEachIndexed { index, label ->
                     FilterChip(pane == index, { pane = index }, label = { Text(label) })
                 }
             }
@@ -97,15 +101,15 @@ private fun EditProfile(vm: ResourceViewModel, user: JsonObject, open: (String) 
     var username by rememberSaveable(user) { mutableStateOf(user.string("username")) }
     var name by rememberSaveable(user) { mutableStateOf(user.string("name")) }
     var bio by rememberSaveable(user) { mutableStateOf(user.string("bio")) }
-    ImageButton("Change avatar") { context, uri, extension ->
+    ImageButton(stringResource(R.string.profile_change_avatar)) { context, uri, extension ->
         vm.action {
             vm.repository.write("PATCH", "v2/user/$id/icon?ext=$extension", body = uriBody(context, uri))
             vm.load(accountRequest, true)
         }
     }
-    Field("Username", username) { username = it }
-    Field("Display name", name) { name = it }
-    Field("Bio", bio, multiline = true) { bio = it }
+    Field(stringResource(R.string.profile_username), username) { username = it }
+    Field(stringResource(R.string.profile_display_name), name) { name = it }
+    Field(stringResource(R.string.profile_bio), bio, multiline = true) { bio = it }
     if (user.string("email").isNotBlank()) Text(user.string("email"))
     Button(enabled = username.isNotBlank(), onClick = {
         vm.action {
@@ -116,15 +120,15 @@ private fun EditProfile(vm: ResourceViewModel, user: JsonObject, open: (String) 
             })
             vm.load(accountRequest, true)
         }
-    }) { Text("Save profile") }
+    }) { Text(stringResource(R.string.profile_save)) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        TextButton(onClick = { open("user/$id") }) { Text("Public profile") }
+        TextButton(onClick = { open("user/$id") }) { Text(stringResource(R.string.profile_public)) }
         TextButton(onClick = { link("https://modrinth.com/settings/account") }) {
-            Text("Email, login methods, security and privacy")
+            Text(stringResource(R.string.profile_account_settings))
         }
-        TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text("Manage tokens") }
+        TextButton(onClick = { link("https://modrinth.com/settings/pats") }) { Text(stringResource(R.string.profile_manage_tokens)) }
         TextButton(onClick = { link("https://modrinth.com/settings") }) {
-            Text("Sessions and authorized applications")
+            Text(stringResource(R.string.profile_sessions))
         }
         TextButton(onClick = { link("https://modrinth.com/plus") }) { Text("Modrinth+") }
         TextButton(onClick = { link("https://modrinth.com/hosting") }) { Text("Modrinth Hosting") }
@@ -143,7 +147,7 @@ fun FollowProject(vm: ResourceViewModel, id: String) {
                     vm.repository.write(if (following) "DELETE" else "POST", "v2/project/$id/follow")
                     vm.load(request, true)
                 }
-            }) { Text(if (following) "Unfollow" else "Follow") }
+            }) { Text(stringResource(if (following) R.string.project_unfollow else R.string.project_follow)) }
         }
     }
 }
@@ -154,14 +158,14 @@ private fun Inbox(vm: ResourceViewModel, id: String, open: (String) -> Unit, lin
     var type by rememberSaveable { mutableStateOf("") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-        Text("Allow Android notifications")
+        Text(stringResource(R.string.inbox_allow_notifications))
     }
-    TextButton(onClick = { vm.load(request, true) }) { Text("Refresh inbox") }
+    TextButton(onClick = { vm.load(request, true) }) { Text(stringResource(R.string.inbox_refresh)) }
     Loaded(vm, request) { response ->
         val notifications = response.arr().map { it.obj() }
-        OptionMenu("Notification type", type,
+        OptionMenu(stringResource(R.string.inbox_type), type,
             notifications.map { it.string("type") }.filter(String::isNotBlank).distinct()) { type = it }
-        if (notifications.isEmpty()) Text("No notifications.")
+        if (notifications.isEmpty()) Text(stringResource(R.string.inbox_empty))
         notifications.filter { type.isBlank() || type == it.string("type") }.forEach { item ->
             val itemId = item.string("id")
             Card(Modifier.fillMaxWidth()) {
@@ -185,25 +189,25 @@ private fun Inbox(vm: ResourceViewModel, id: String, open: (String) -> Unit, lin
                                         }
                                         vm.load(request, true)
                                     }
-                                }) { Text(if (accept) "Accept" else "Decline") }
+                                }) { Text(stringResource(if (accept) R.string.action_accept else R.string.action_decline)) }
                             }
                         }
                         val target = item.string("link")
                         if (target.isNotBlank()) TextButton(onClick = {
                             link(if (target.startsWith("https://")) target else "https://modrinth.com/" + target.trimStart('/'))
-                        }) { Text("Open") }
+                        }) { Text(stringResource(R.string.action_open)) }
                         if (item.string("read") != "true") TextButton(onClick = {
                             vm.action {
                                 vm.repository.write("PATCH", "v2/notification/$itemId", buildJsonObject {})
                                 vm.load(request, true)
                             }
-                        }) { Text("Mark read") }
+                        }) { Text(stringResource(R.string.inbox_mark_read)) }
                         TextButton(onClick = {
                             vm.action {
                                 vm.repository.write("DELETE", "v2/notification/$itemId")
                                 vm.load(request, true)
                             }
-                        }) { Text("Delete") }
+                        }) { Text(stringResource(R.string.action_delete)) }
                     }
                 }
             }
@@ -240,7 +244,7 @@ fun uriBody(context: Context, uri: Uri): RequestBody = object : RequestBody() {
     override fun contentType() = (context.contentResolver.getType(uri) ?: "application/octet-stream").toMediaType()
     override fun isOneShot() = true
     override fun writeTo(sink: BufferedSink) {
-        val stream = context.contentResolver.openInputStream(uri) ?: error("Unable to read selected file")
+        val stream = context.contentResolver.openInputStream(uri) ?: throw UiError(R.string.err_read_file)
         stream.source().use { sink.writeAll(it) }
     }
 }

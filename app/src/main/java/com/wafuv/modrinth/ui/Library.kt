@@ -1,5 +1,8 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
+import com.wafuv.modrinth.data.UiError
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -63,16 +66,17 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.action {
             pack = withContext(Dispatchers.IO) {
-                val stream = context.contentResolver.openInputStream(uri) ?: error("Unable to read the selected file")
+                val stream = context.contentResolver.openInputStream(uri) ?: throw UiError(R.string.err_read_file)
                 readPack(stream, vm.repository.json)
             }
         }
     }
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("Library", style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.nav_library), style = MaterialTheme.typography.headlineLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf("Bookmarks", "Downloads", "Tools").forEachIndexed { index, label ->
+                listOf(stringResource(R.string.library_bookmarks), stringResource(R.string.library_downloads),
+                    stringResource(R.string.library_tools)).forEachIndexed { index, label ->
                     FilterChip(pane == index, { pane = index }, label = { Text(label) })
                 }
             }
@@ -80,7 +84,7 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
         }
         when (pane) {
             0 -> {
-                if (bookmarks.isEmpty()) item { Text("Saved projects will appear here.") }
+                if (bookmarks.isEmpty()) item { Text(stringResource(R.string.library_bookmarks_empty)) }
                 items(bookmarks, key = { it.id }) { item ->
                     ProjectTile(item.title, item.description, item.icon, { open("project/${item.id}") })
                 }
@@ -90,17 +94,17 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     item {
                         TextButton(onClick = { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                            Text("Enable download notifications")
+                            Text(stringResource(R.string.library_enable_notifications))
                         }
                     }
                 }
-                if (entries.isEmpty()) item { Text("There are no downloads.") }
+                if (entries.isEmpty()) item { Text(stringResource(R.string.library_no_downloads)) }
                 items(entries, key = { it.id }) { DownloadRow(vm, it) }
             }
             2 -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { lookup.launch(arrayOf("*/*")) }) { Text("Identify a file by SHA-512") }
-                    OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }) { Text("Open .mrpack") }
+                    Button(onClick = { lookup.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.library_identify)) }
+                    OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.library_open_mrpack)) }
                 }
             }
         }
@@ -111,8 +115,8 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
         AlertDialog(onDismissRequest = { pack = null }, title = { Text("${index.name} · ${index.versionId}") },
             text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 index.dependencies.forEach { (name, value) -> Text("$name · $value") }
-                Toggle("Include optional files", all) { all = it }
-                Text("Files for download" + " • ${files.size}")
+                Toggle(stringResource(R.string.pack_include_optional), all) { all = it }
+                Text(stringResource(R.string.pack_files_count, files.size))
                 files.forEach { Text(it.path, style = MaterialTheme.typography.bodySmall) }
             } },
             confirmButton = { TextButton(onClick = {
@@ -122,8 +126,8 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
                     pack = null
                     pane = 1
                 }
-            }, enabled = files.isNotEmpty()) { Text("Download files") } },
-            dismissButton = { TextButton(onClick = { pack = null }) { Text("Close") } })
+            }, enabled = files.isNotEmpty()) { Text(stringResource(R.string.pack_download_files)) } },
+            dismissButton = { TextButton(onClick = { pack = null }) { Text(stringResource(R.string.action_close)) } })
     }
 }
 
@@ -140,36 +144,36 @@ private fun DownloadRow(vm: ResourceViewModel, entry: DownloadEntry) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(entry.name, style = MaterialTheme.typography.titleMedium)
             Text(when (state) {
-                WorkInfo.State.RUNNING -> "Downloading" + " · $progress%"
-                WorkInfo.State.SUCCEEDED -> "Verified"
+                WorkInfo.State.RUNNING -> stringResource(R.string.download_running, progress)
+                WorkInfo.State.SUCCEEDED -> stringResource(R.string.download_verified)
                 WorkInfo.State.FAILED -> if (current?.outputData?.getString("error") == "integrity") {
-                    "File integrity check failed"
-                } else "Transfer failed"
-                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> "Queued"
-                else -> "Paused"
+                    stringResource(R.string.download_integrity_failed)
+                } else stringResource(R.string.download_failed)
+                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> stringResource(R.string.download_queued)
+                else -> stringResource(R.string.download_paused)
             })
             if (state == WorkInfo.State.RUNNING) LinearProgressIndicator(progress = { progress / 100f }, Modifier.fillMaxWidth())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 when (state) {
                     WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
-                        TextButton(onClick = { vm.action { vm.transfers.pause(entry.id) } }) { Text("Pause") }
+                        TextButton(onClick = { vm.action { vm.transfers.pause(entry.id) } }) { Text(stringResource(R.string.action_pause)) }
                     }
                     WorkInfo.State.SUCCEEDED -> {
                         val uri = {
-                            val filename = entry.outputName ?: current?.outputData?.getString("name") ?: error("File is unavailable")
+                            val filename = entry.outputName ?: current?.outputData?.getString("name") ?: throw UiError(R.string.err_file_unavailable)
                             val file = context.filesDir.resolve("downloads/${entry.id}/$filename")
                             FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                         }
-                        TextButton(onClick = { vm.action { openFile(context, uri(), false) } }) { Text("Open") }
-                        TextButton(onClick = { vm.action { openFile(context, uri(), true) } }) { Text("Share") }
+                        TextButton(onClick = { vm.action { openFile(context, uri(), false) } }) { Text(stringResource(R.string.action_open)) }
+                        TextButton(onClick = { vm.action { openFile(context, uri(), true) } }) { Text(stringResource(R.string.action_share)) }
                     }
-                    else -> TextButton(onClick = { vm.action { vm.transfers.resume(entry.id) } }) { Text("Resume") }
+                    else -> TextButton(onClick = { vm.action { vm.transfers.resume(entry.id) } }) { Text(stringResource(R.string.action_resume)) }
                 }
-                TextButton(onClick = { confirm = true }) { Text("Remove") }
+                TextButton(onClick = { confirm = true }) { Text(stringResource(R.string.action_remove)) }
             }
         }
     }
-    if (confirm) ConfirmDialog("Remove this download from the library?",
+    if (confirm) ConfirmDialog(stringResource(R.string.download_remove_confirm),
         close = { confirm = false }, proceed = {
             vm.action { vm.transfers.remove(entry.id) }
             confirm = false
@@ -186,7 +190,7 @@ private fun openFile(context: Context, uri: Uri, share: Boolean) {
 
 private suspend fun sha512(context: Context, uri: Uri): String {
     val digest = MessageDigest.getInstance("SHA-512")
-    val stream = context.contentResolver.openInputStream(uri) ?: error("Unable to read the selected file")
+    val stream = context.contentResolver.openInputStream(uri) ?: throw UiError(R.string.err_read_file)
     stream.use {
         val buffer = ByteArray(64 * 1024)
         while (true) {
@@ -202,6 +206,6 @@ private suspend fun sha512(context: Context, uri: Uri): String {
 @Composable
 fun ConfirmDialog(title: String, close: () -> Unit, proceed: () -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text(title) },
-        confirmButton = { TextButton(onClick = proceed) { Text("Confirm") } },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
+        confirmButton = { TextButton(onClick = proceed) { Text(stringResource(R.string.action_confirm)) } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } })
 }

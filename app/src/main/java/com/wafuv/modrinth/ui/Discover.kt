@@ -1,5 +1,7 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import com.wafuv.modrinth.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -139,10 +141,10 @@ private fun DiscoverControls(vm: DiscoverViewModel, toggleFilters: () -> Unit) {
     val focus = LocalFocusManager.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Discover", style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.nav_discover), style = MaterialTheme.typography.headlineLarge)
         OutlinedTextField(
             query, { vm.query.value = it }, Modifier.fillMaxWidth(),
-            placeholder = { Text("Search Modrinth") },
+            placeholder = { Text(stringResource(R.string.search_placeholder)) },
             shape = RoundedCornerShape(17.dp), singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { vm.rememberSearch(); focus.clearFocus() }),
@@ -169,7 +171,7 @@ private fun DiscoverControls(vm: DiscoverViewModel, toggleFilters: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = toggleFilters) { Text("Filters") }
+            OutlinedButton(onClick = toggleFilters) { Text(stringResource(R.string.filters)) }
             Box {
                 TextButton(onClick = { orderOpen = true }) { Text(orderName(filters.order) + "  ▾") }
                 DropdownMenu(orderOpen, { orderOpen = false }) {
@@ -198,7 +200,7 @@ private fun DiscoverResults(vm: DiscoverViewModel, open: (String) -> Unit, modif
             }
             is LoadState.Error -> item(span = { GridItemSpan(maxLineSpan) }) { Failure(state.error, hits::retry) }
             else -> if (hits.itemCount == 0) item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("No matching projects.", Modifier.padding(12.dp))
+                Text(stringResource(R.string.discover_empty), Modifier.padding(12.dp))
             }
         }
         items(hits.itemCount, key = hits.itemKey { it.id }, contentType = { "project" }) { index ->
@@ -220,12 +222,13 @@ private fun DiscoverResults(vm: DiscoverViewModel, open: (String) -> Unit, modif
     }
 }
 
+@Composable
 private fun orderName(order: String) = when (order) {
-    "downloads" -> "Most downloaded"
-    "follows" -> "Most followed"
-    "newest" -> "Newest"
-    "updated" -> "Recently updated"
-    else -> "Relevance"
+    "downloads" -> stringResource(R.string.order_downloads)
+    "follows" -> stringResource(R.string.order_follows)
+    "newest" -> stringResource(R.string.order_newest)
+    "updated" -> stringResource(R.string.order_updated)
+    else -> stringResource(R.string.order_relevance)
 }
 
 @Composable
@@ -240,59 +243,59 @@ private fun FilterPanel(vm: DiscoverViewModel, close: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Filters", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.filters), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(onClick = { vm.filters.value = Filters(type = filters.type, order = filters.order) }) {
-                    Text("Reset")
+                    Text(stringResource(R.string.action_reset))
                 }
-                Button(onClick = close) { Text("Done") }
+                Button(onClick = close) { Text(stringResource(R.string.action_done)) }
             }
         }
         if (error != null) item { Failure(requireNotNull(error), vm::loadTags) }
         else if (data.isEmpty()) item { Loading() }
         item {
-            Toggle("Snapshots", filters.snapshots) { vm.filters.value = filters.copy(snapshots = it) }
+            Toggle(stringResource(R.string.filter_snapshots), filters.snapshots) { vm.filters.value = filters.copy(snapshots = it) }
             OutlinedTextField(versionSearch, { versionSearch = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Game version") })
+                label = { Text(stringResource(R.string.game_version)) })
             Chips(data["versions"].orEmpty().filter {
                 (filters.snapshots || it.second == "release") && it.first.contains(versionSearch, true)
             }.map { it.first }.take(30), filters.versions) { vm.filters.value = filters.copy(versions = it) }
         }
         item {
-            Text("Loaders", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.filter_loaders), style = MaterialTheme.typography.titleSmall)
             Chips(data["loaders"].orEmpty().filter { filters.type.isEmpty() || filters.type in it.second.split(",") }
                 .map { it.first }, filters.loaders) { vm.filters.value = filters.copy(loaders = it) }
         }
         val categories = data["categories"].orEmpty().filter { filters.type.isEmpty() || it.second == filters.type }
             .map { it.first }.distinct()
         item {
-            Text("Categories", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.filter_categories), style = MaterialTheme.typography.titleSmall)
             Chips(categories, filters.categories) { vm.filters.value = filters.copy(categories = it, excluded = filters.excluded - it) }
         }
         item {
-            Text("Exclude categories", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.filter_exclude_categories), style = MaterialTheme.typography.titleSmall)
             Chips(categories, filters.excluded) { vm.filters.value = filters.copy(excluded = it, categories = filters.categories - it) }
         }
         item {
             val sides = listOf("required", "optional", "unsupported")
-            Text("Client environment", style = MaterialTheme.typography.titleSmall)
-            OptionMenu("Client support", filters.client, sides) { vm.filters.value = filters.copy(client = it) }
-            Text("Server environment", style = MaterialTheme.typography.titleSmall)
-            OptionMenu("Server support", filters.server, sides) { vm.filters.value = filters.copy(server = it) }
+            Text(stringResource(R.string.filter_client_env), style = MaterialTheme.typography.titleSmall)
+            OptionMenu(stringResource(R.string.filter_client_support), filters.client, sides) { vm.filters.value = filters.copy(client = it) }
+            Text(stringResource(R.string.filter_server_env), style = MaterialTheme.typography.titleSmall)
+            OptionMenu(stringResource(R.string.filter_server_support), filters.server, sides) { vm.filters.value = filters.copy(server = it) }
             OutlinedTextField(filters.license, { vm.filters.value = filters.copy(license = it.trim()) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text("SPDX license") })
-            Toggle("Open source", filters.openSource) { vm.filters.value = filters.copy(openSource = it) }
-            Toggle("Has gallery", filters.gallery) { vm.filters.value = filters.copy(gallery = it) }
+                singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.filter_license)) })
+            Toggle(stringResource(R.string.filter_open_source), filters.openSource) { vm.filters.value = filters.copy(openSource = it) }
+            Toggle(stringResource(R.string.filter_has_gallery), filters.gallery) { vm.filters.value = filters.copy(gallery = it) }
         }
         item {
-            Text("Filter presets", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.filter_presets), style = MaterialTheme.typography.titleSmall)
             OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                label = { Text("Preset name") })
-            TextButton(onClick = { vm.savePreset(name); name = "" }, enabled = name.isNotBlank()) { Text("Save") }
+                label = { Text(stringResource(R.string.filter_preset_name)) })
+            TextButton(onClick = { vm.savePreset(name); name = "" }, enabled = name.isNotBlank()) { Text(stringResource(R.string.action_save)) }
         }
         items(presets, key = { it.name }) { preset ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SuggestionChip(onClick = { vm.applyPreset(preset) }, label = { Text(preset.name) })
-                TextButton(onClick = { vm.removePreset(preset.name) }) { Text("Delete") }
+                TextButton(onClick = { vm.removePreset(preset.name) }) { Text(stringResource(R.string.action_delete)) }
             }
         }
     }

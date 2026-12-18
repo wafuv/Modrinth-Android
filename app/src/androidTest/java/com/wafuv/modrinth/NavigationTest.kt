@@ -1,5 +1,6 @@
 package com.wafuv.modrinth
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
@@ -14,39 +15,41 @@ import org.junit.runner.RunWith
 class NavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    private fun text(@StringRes id: Int) = compose.activity.getString(id)
+
     @Test
     fun opensLibraryAndDisplaysLocalTools() {
-        compose.onAllNodesWithText("Library")[0].performClick()
-        compose.onNodeWithText("Tools").performClick()
-        compose.onNodeWithText("Open .mrpack").assertIsDisplayed()
+        compose.onAllNodesWithText(text(R.string.nav_library))[0].performClick()
+        compose.onNodeWithText(text(R.string.library_tools)).performClick()
+        compose.onNodeWithText(text(R.string.library_open_mrpack)).assertIsDisplayed()
     }
 
     @Test
     fun opensSearchFilterSheet() {
-        compose.onNodeWithText("Filters").performClick()
-        compose.onNodeWithText("Done").assertExists()
+        compose.onNodeWithText(text(R.string.filters)).performClick()
+        compose.onNodeWithText(text(R.string.action_done)).assertExists()
     }
 
     @Test
     fun switchesTabsAndReturnsToDiscoverOnSystemBack() {
-        compose.onNodeWithText("Settings").performClick()
-        compose.onNodeWithText("About the app").assertExists()
-        compose.onNodeWithText("Library").performClick()
-        compose.onNodeWithText("Tools").assertIsDisplayed()
-        compose.onNodeWithText("About the app").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.nav_settings)).performClick()
+        compose.onNodeWithText(text(R.string.settings_about)).assertExists()
+        compose.onNodeWithText(text(R.string.nav_library)).performClick()
+        compose.onNodeWithText(text(R.string.library_tools)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.settings_about)).assertDoesNotExist()
 
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
-        compose.onNodeWithText("Filters").assertIsDisplayed()
-        compose.onNodeWithText("Tools").assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.filters)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.library_tools)).assertDoesNotExist()
     }
 
     @Test
     fun backButtonIsBelowStatusBarAndRespondsToTouch() {
-        compose.onNodeWithText("Settings").performClick()
-        compose.onNodeWithText("Modrinth News").performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.nav_settings)).performClick()
+        compose.onNodeWithText(text(R.string.news_title)).performScrollTo().performClick()
 
-        val back = compose.onNodeWithText("‹  Back")
+        val back = compose.onNodeWithText("‹  " + text(R.string.action_back))
         val topInset = compose.runOnIdle {
             checkNotNull(ViewCompat.getRootWindowInsets(compose.activity.window.decorView))
                 .getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()).top
@@ -55,6 +58,6 @@ class NavigationTest {
         back.performTouchInput { click() }
 
         back.assertDoesNotExist()
-        compose.onNodeWithText("About the app").assertExists()
+        compose.onNodeWithText(text(R.string.settings_about)).assertExists()
     }
 }

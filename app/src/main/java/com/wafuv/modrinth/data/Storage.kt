@@ -1,5 +1,6 @@
 package com.wafuv.modrinth.data
 
+import com.wafuv.modrinth.R
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -125,7 +126,7 @@ class TokenVault @Inject constructor(@param:ApplicationContext private val conte
     fun token(): String? = prefs.getString("token", null)
     suspend fun refresh() = withContext(Dispatchers.IO) { signedInState.value = token() != null }
     suspend fun set(token: String?) = withContext(Dispatchers.IO) {
-        check(prefs.edit().putString("token", token).commit()) { "Credential storage failed" }
+        if (!prefs.edit().putString("token", token).commit()) throw UiError(R.string.err_credential_storage)
         signedInState.value = token != null
     }
 }

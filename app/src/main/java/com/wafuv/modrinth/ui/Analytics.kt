@@ -1,5 +1,9 @@
 package com.wafuv.modrinth.ui
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.wafuv.modrinth.R
+import com.wafuv.modrinth.data.UiError
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -33,7 +37,7 @@ fun Analytics(vm: ResourceViewModel, user: String) {
         val snapshot = result
         if (uri != null && snapshot != null) vm.action {
             withContext(Dispatchers.IO) {
-                val output = context.contentResolver.openOutputStream(uri) ?: error("Unable to open export")
+                val output = context.contentResolver.openOutputStream(uri) ?: throw UiError(R.string.err_export)
                 output.bufferedWriter().use { writer ->
                     writer.appendLine("date,project,group,${snapshot.metric}")
                     snapshot.rows.forEach { row ->
@@ -51,10 +55,10 @@ fun Analytics(vm: ResourceViewModel, user: String) {
         Box {
             OutlinedButton(onClick = { expanded = true }) {
                 Text(list.firstOrNull { it.string("id") == project }?.string("title")
-                    ?: "All projects")
+                    ?: stringResource(R.string.all_projects))
             }
             DropdownMenu(expanded, { expanded = false }) {
-                DropdownMenuItem(text = { Text("All projects") }, onClick = { project = ""; expanded = false; result = null })
+                DropdownMenuItem(text = { Text(stringResource(R.string.all_projects)) }, onClick = { project = ""; expanded = false; result = null })
                 list.forEach { item ->
                     DropdownMenuItem(text = { Text(item.string("title")) },
                         onClick = { project = item.string("id"); expanded = false; result = null })
@@ -63,11 +67,13 @@ fun Analytics(vm: ResourceViewModel, user: String) {
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OptionMenu("Metric", metric, listOf("downloads", "views", "revenue"),
+        val periodCount = period.toIntOrNull() ?: 0
+        OptionMenu(stringResource(R.string.analytics_metric), metric, listOf("downloads", "views", "revenue"),
             { metric = it; dimension = ""; result = null }, false)
-        OptionMenu("Days", "$period " + "days", listOf("7", "30", "90", "365"),
+        OptionMenu(stringResource(R.string.analytics_days),
+            pluralStringResource(R.plurals.analytics_days_count, periodCount, periodCount), listOf("7", "30", "90", "365"),
             { period = it; result = null }, false)
-        if (metric != "revenue") OptionMenu("Group by", dimension,
+        if (metric != "revenue") OptionMenu(stringResource(R.string.analytics_group_by), dimension,
             listOf("country", "domain") + if (metric == "downloads") listOf("version_id") else emptyList()) { dimension = it; result = null }
     }
     Button(onClick = {
@@ -107,14 +113,14 @@ fun Analytics(vm: ResourceViewModel, user: String) {
             }
             if (requestedMetric == metric && requestedDimension == dimension && requestedProject == project && days == period.toLong()) result = parsed
         }
-    }) { Text("Load metrics") }
+    }) { Text(stringResource(R.string.analytics_load)) }
     result?.let { snapshot ->
         val totals = snapshot.totals
-        if (totals.isEmpty()) Text("No data in this period.")
+        if (totals.isEmpty()) Text(stringResource(R.string.analytics_no_data))
         else {
             val color = MaterialTheme.colorScheme.primary
             val top = totals.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
-            Text("Daily total" + " • " + java.text.NumberFormat.getInstance().format(totals.sum()))
+            Text(stringResource(R.string.analytics_daily_total, java.text.NumberFormat.getInstance().format(totals.sum())))
             Canvas(Modifier.fillMaxWidth().height(135.dp)) {
                 val bar = size.width / totals.size
                 totals.forEachIndexed { index, value ->
@@ -126,7 +132,7 @@ fun Analytics(vm: ResourceViewModel, user: String) {
                 .sortedByDescending { (_, rows) -> rows.sumOf { it.value } }.take(30).forEach { (group, rows) ->
                     Text("$group · ${java.text.NumberFormat.getInstance().format(rows.sumOf { it.value })}")
                 }
-            OutlinedButton(onClick = { export.launch("modrinth-${snapshot.metric}.csv") }) { Text("Export CSV") }
+            OutlinedButton(onClick = { export.launch("modrinth-${snapshot.metric}.csv") }) { Text(stringResource(R.string.analytics_export)) }
         }
     }
 }

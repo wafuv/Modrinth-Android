@@ -1,6 +1,7 @@
 package com.wafuv.modrinth.ui
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -14,20 +15,22 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
+import com.wafuv.modrinth.R
 import com.wafuv.modrinth.domain.modrinthRoute
 
-private data class Destination(val route: String, val symbol: String, val label: String)
+private data class Destination(val route: String, val symbol: String, @param:StringRes @get:StringRes val label: Int)
 private val destinations = listOf(
-    Destination("discover", "⌕", "Discover"),
-    Destination("library", "☆", "Library"),
-    Destination("account", "◉", "Account"),
-    Destination("settings", "⚙", "Settings"),
+    Destination("discover", "⌕", R.string.nav_discover),
+    Destination("library", "☆", R.string.nav_library),
+    Destination("account", "◉", R.string.nav_account),
+    Destination("settings", "⚙", R.string.nav_settings),
 )
 
 @Composable
@@ -72,7 +75,7 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                             ),
                         ) {
-                            TextButton(onClick = { nav.popBackStack() }) { Text("‹  Back") }
+                            TextButton(onClick = { nav.popBackStack() }) { Text("‹  " + stringResource(R.string.action_back)) }
                         }
                     }
                 }
@@ -82,7 +85,7 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                     destinations.forEach { destination ->
                         NavigationBarItem(route == destination.route, { nav.select(destination.route) },
                             icon = { Text(destination.symbol, style = MaterialTheme.typography.titleLarge) },
-                            label = { Text(destination.label) })
+                            label = { Text(stringResource(destination.label)) })
                     }
                 }
             },
@@ -92,7 +95,7 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                     destinations.forEach { destination ->
                         NavigationRailItem(route == destination.route, { nav.select(destination.route) },
                             icon = { Text(destination.symbol, style = MaterialTheme.typography.titleLarge) },
-                            label = { Text(destination.label) })
+                            label = { Text(stringResource(destination.label)) })
                     }
                 }
                 NavHost(
