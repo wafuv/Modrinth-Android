@@ -57,7 +57,9 @@ class NavigationTest {
             assertEquals(systemLocales, LocaleManagerCompat.getSystemLocales(context))
 
             compose.activityRule.scenario.recreate()
+            assertEquals("ru", AppCompatDelegate.getApplicationLocales().toLanguageTags())
             compose.onNodeWithText(russianLabel).assertIsDisplayed().performClick()
+            compose.onNodeWithTag("app-language-options").performScrollToNode(hasText("Язык системы"))
             compose.onNodeWithText("Язык системы").performClick()
             assertTrue(AppCompatDelegate.getApplicationLocales().isEmpty)
             assertEquals(systemLocales, LocaleManagerCompat.getSystemLocales(context))
