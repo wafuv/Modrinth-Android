@@ -136,18 +136,23 @@ private fun EditProfile(vm: ResourceViewModel, user: JsonObject, open: (String) 
 }
 
 @Composable
-fun FollowProject(vm: ResourceViewModel, id: String) {
+fun FollowProjectMenuItem(vm: ResourceViewModel, id: String, close: () -> Unit) {
     Loaded(vm, accountRequest) { user ->
         val request = Request("v2/user/${user.obj().string("id")}/follows", true)
         Loaded(vm, request) { list ->
             val following = list.arr().any { it.obj().string("id") == id }
             val busy by vm.actionBusy.collectAsStateWithLifecycle()
-            TextButton(enabled = !busy, onClick = {
-                vm.action {
-                    vm.repository.write(if (following) "DELETE" else "POST", "v2/project/$id/follow")
-                    vm.load(request, true)
-                }
-            }) { Text(stringResource(if (following) R.string.project_unfollow else R.string.project_follow)) }
+            DropdownMenuItem(
+                text = { Text(stringResource(if (following) R.string.project_unfollow else R.string.project_follow)) },
+                enabled = !busy,
+                onClick = {
+                    close()
+                    vm.action {
+                        vm.repository.write(if (following) "DELETE" else "POST", "v2/project/$id/follow")
+                        vm.load(request, true)
+                    }
+                },
+            )
         }
     }
 }

@@ -2,6 +2,8 @@ package com.wafuv.modrinth.ui
 
 import androidx.compose.ui.res.stringResource
 import com.wafuv.modrinth.R
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -20,11 +22,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -84,18 +89,37 @@ fun ProjectScreen(
                             else vm.local.bookmark(Bookmark(project.id, project.title, project.description, project.icon))
                         }
                     }) { Text(stringResource(if (saved) R.string.project_saved else R.string.project_save)) }
-                    TextButton(onClick = { shareText(context, project.shareUrl) }) { Text(stringResource(R.string.action_share)) }
-                    TextButton(onClick = { qr = true }) { Text(stringResource(R.string.project_qr)) }
-                    if (!private) TextButton(onClick = { watch = true }) { Text(stringResource(R.string.project_track)) }
-                    if (signedIn) {
-                        FollowProject(vm, project.id)
-                        TextButton(onClick = { collection = true }) { Text(stringResource(R.string.project_add_to_collection)) }
-                        TextButton(onClick = { report = true }) { Text(stringResource(R.string.project_report)) }
-                    }
-                    if (private) {
-                        TextButton(onClick = { open("editor/${project.id}") }) { Text(stringResource(R.string.action_edit)) }
-                        data.obj().string("thread_id").takeIf(String::isNotBlank)?.let { thread ->
-                            TextButton(onClick = { open("thread/$thread") }) { Text(stringResource(R.string.project_moderation)) }
+                    Box {
+                        var expanded by remember { mutableStateOf(false) }
+                        val close = { expanded = false }
+                        val description = stringResource(R.string.project_more_actions)
+                        val color = MaterialTheme.colorScheme.onSurfaceVariant
+                        IconButton(
+                            onClick = { expanded = true },
+                            modifier = Modifier.semantics { contentDescription = description },
+                        ) {
+                            Canvas(Modifier.size(24.dp)) {
+                                val spacing = 5.dp.toPx()
+                                for (index in -1..1) {
+                                    drawCircle(color, radius = 1.6.dp.toPx(), center = Offset(center.x, center.y + index * spacing))
+                                }
+                            }
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = close) {
+                            ProjectMenuItem(R.string.action_share, close) { shareText(context, project.shareUrl) }
+                            ProjectMenuItem(R.string.project_qr, close) { qr = true }
+                            if (!private) ProjectMenuItem(R.string.project_track, close) { watch = true }
+                            if (signedIn) {
+                                FollowProjectMenuItem(vm, project.id, close)
+                                ProjectMenuItem(R.string.project_add_to_collection, close) { collection = true }
+                                ProjectMenuItem(R.string.project_report, close) { report = true }
+                            }
+                            if (private) {
+                                ProjectMenuItem(R.string.action_edit, close) { open("editor/${project.id}") }
+                                data.obj().string("thread_id").takeIf(String::isNotBlank)?.let { thread ->
+                                    ProjectMenuItem(R.string.project_moderation, close) { open("thread/$thread") }
+                                }
+                            }
                         }
                     }
                 }
@@ -138,6 +162,14 @@ fun ProjectScreen(
         if (report) ReportDialog(vm, "project", project.id) { report = false }
         if (collection) AddToCollection(vm, project.id) { collection = false }
     }
+}
+
+@Composable
+private fun ProjectMenuItem(@StringRes label: Int, close: () -> Unit, action: () -> Unit) {
+    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+        close()
+        action()
+    })
 }
 
 @Composable

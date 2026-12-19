@@ -1,11 +1,17 @@
 package com.wafuv.modrinth
 
+import android.content.Intent
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.wafuv.modrinth.data.CachedResponse
+import com.wafuv.modrinth.work.Workers
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +34,33 @@ class NavigationTest {
     fun opensSearchFilterSheet() {
         compose.onNodeWithText(text(R.string.filters)).performClick()
         compose.onNodeWithText(text(R.string.action_done)).assertExists()
+    }
+
+    @Test
+    fun projectPagePutsSecondaryActionsInOverflowMenu() {
+        val activity = compose.activity
+        val services = EntryPointAccessors.fromApplication(activity.applicationContext, Workers::class.java)
+        runBlocking {
+            services.local().cache(CachedResponse(
+                "v2/project/overflow-test{}",
+                """{"id":"overflow-test","slug":"overflow-test","title":"Overflow test"}""",
+                System.currentTimeMillis(),
+            ))
+        }
+        compose.runOnIdle {
+            activity.startActivity(Intent(activity, MainActivity::class.java)
+                .setData(Uri.parse("https://modrinth.com/mod/overflow-test"))
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }
+        val more = text(R.string.project_more_actions)
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(more).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(text(R.string.action_download)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.project_save)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.action_share)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(more).performClick()
+        compose.onNodeWithText(text(R.string.action_share)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.project_qr)).performClick()
+        compose.onNodeWithText(text(R.string.qr_title)).assertIsDisplayed()
     }
 
     @Test

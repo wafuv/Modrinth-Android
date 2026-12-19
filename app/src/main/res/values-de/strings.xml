@@ -344,4 +344,5 @@
     <string name="queue_total_size">Gesamtgröße: %1$s</string>
     <string name="queue_known_size">Bekannte Größe: %1$s</string>
     <string name="queue_size_unknown">Größe unbekannt</string>
+    <string name="project_more_actions">Weitere Aktionen</string>
 </resources>

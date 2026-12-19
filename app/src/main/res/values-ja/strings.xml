@@ -342,4 +342,5 @@
     <string name="queue_total_size">合計サイズ：%1$s</string>
     <string name="queue_known_size">判明しているサイズ：%1$s</string>
     <string name="queue_size_unknown">サイズ不明</string>
+    <string name="project_more_actions">その他の操作</string>
 </resources>

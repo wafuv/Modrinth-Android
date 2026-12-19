@@ -344,4 +344,5 @@
     <string name="queue_total_size">Toplam boyut: %1$s</string>
     <string name="queue_known_size">Bilinen boyut: %1$s</string>
     <string name="queue_size_unknown">Boyut bilinmiyor</string>
+    <string name="project_more_actions">Diğer işlemler</string>
 </resources>
