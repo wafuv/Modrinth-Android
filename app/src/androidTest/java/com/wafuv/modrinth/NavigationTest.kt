@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.wafuv.modrinth.data.CachedResponse
 import com.wafuv.modrinth.work.Workers
 import dagger.hilt.android.EntryPointAccessors
@@ -48,9 +49,10 @@ class NavigationTest {
             ))
         }
         compose.runOnIdle {
-            activity.startActivity(Intent(activity, MainActivity::class.java)
-                .setData(Uri.parse("https://modrinth.com/mod/overflow-test"))
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(
+                activity,
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://modrinth.com/mod/overflow-test")),
+            )
         }
         val more = text(R.string.project_more_actions)
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(more).fetchSemanticsNodes().isNotEmpty() }
@@ -61,6 +63,7 @@ class NavigationTest {
         compose.onNodeWithText(text(R.string.action_share)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.project_qr)).performClick()
         compose.onNodeWithText(text(R.string.qr_title)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.action_done)).performClick()
     }
 
     @Test
