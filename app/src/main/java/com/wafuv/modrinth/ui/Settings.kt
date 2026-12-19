@@ -5,12 +5,22 @@ import com.wafuv.modrinth.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wafuv.modrinth.work.NotificationSync
 import com.wafuv.modrinth.work.UpdateWatch
@@ -39,6 +49,7 @@ fun SettingsScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String)
                 FilterChip(theme == key, { vm.action { vm.settings.set("theme", key) } }, label = { Text(label) })
             }
         }
+        AppLanguageSetting()
         HorizontalDivider()
         Text(stringResource(R.string.settings_downloads_sync), style = MaterialTheme.typography.titleLarge)
         Text(if (folder.isBlank()) stringResource(R.string.settings_files_in_library)
@@ -82,5 +93,66 @@ fun SettingsScreen(vm: ResourceViewModel, open: (String) -> Unit, link: (String)
                 TextButton(onClick = { link(url) }) { Text(label) }
             }
         }
+    }
+}
+
+private val appLanguages = listOf(
+    "en" to "English",
+    "cs" to "Čeština",
+    "de" to "Deutsch",
+    "es" to "Español",
+    "fr" to "Français",
+    "it" to "Italiano",
+    "ja" to "日本語",
+    "ko" to "한국어",
+    "pl" to "Polski",
+    "pt-BR" to "Português (Brasil)",
+    "ru" to "Русский",
+    "tr" to "Türkçe",
+    "uk" to "Українська",
+    "zh-CN" to "简体中文",
+    "zh-TW" to "繁體中文",
+)
+
+@Composable
+private fun AppLanguageSetting() {
+    var pickerOpen by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.settings_app_language)
+    val systemLanguage = stringResource(R.string.settings_system_language)
+    val locale = AppCompatDelegate.getApplicationLocales()[0]
+    val selected = locale?.toLanguageTag().orEmpty()
+    val selection = appLanguages.firstOrNull { it.first == selected }?.second
+        ?: locale?.getDisplayName(locale) ?: systemLanguage
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(selection) },
+        modifier = Modifier.clickable(role = Role.Button) { pickerOpen = true },
+    )
+    if (pickerOpen) {
+        AlertDialog(
+            onDismissRequest = { pickerOpen = false },
+            title = { Text(title) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp).selectableGroup().testTag("app-language-options")) {
+                    items(listOf("" to systemLanguage) + appLanguages, key = { it.first }) { (tag, name) ->
+                        val isSelected = selected == tag
+                        Row(
+                            Modifier.fillMaxWidth().selectable(isSelected, role = Role.RadioButton) {
+                                pickerOpen = false
+                                if (!isSelected) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                            }.heightIn(min = 48.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            RadioButton(selected = isSelected, onClick = null)
+                            Text(name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickerOpen = false }) { Text(stringResource(R.string.action_close)) }
+            },
+        )
     }
 }

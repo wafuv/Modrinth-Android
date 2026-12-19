@@ -347,4 +347,6 @@
     <string name="queue_known_size">Dimensione nota: %1$s</string>
     <string name="queue_size_unknown">Dimensione sconosciuta</string>
     <string name="project_more_actions">Altre azioni</string>
+    <string name="settings_app_language">Lingua dell’app</string>
+    <string name="settings_system_language">Lingua di sistema</string>
 </resources>

@@ -343,4 +343,6 @@
     <string name="queue_known_size">확인된 크기: %1$s</string>
     <string name="queue_size_unknown">크기 알 수 없음</string>
     <string name="project_more_actions">추가 작업</string>
+    <string name="settings_app_language">앱 언어</string>
+    <string name="settings_system_language">시스템 언어</string>
 </resources>

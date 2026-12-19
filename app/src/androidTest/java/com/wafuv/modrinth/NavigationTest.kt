@@ -3,8 +3,10 @@ package com.wafuv.modrinth
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.app.LocaleManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,6 +15,7 @@ import com.wafuv.modrinth.data.CachedResponse
 import com.wafuv.modrinth.work.Workers
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +38,36 @@ class NavigationTest {
     fun opensSearchFilterSheet() {
         compose.onNodeWithText(text(R.string.filters)).performClick()
         compose.onNodeWithText(text(R.string.action_done)).assertExists()
+    }
+
+    @Test
+    fun changesOnlyTheAppLanguageAndKeepsItAfterRecreation() {
+        val context = compose.activity.applicationContext
+        val systemLocales = LocaleManagerCompat.getSystemLocales(context)
+        val previousLocales = AppCompatDelegate.getApplicationLocales()
+        try {
+            compose.onNodeWithText(text(R.string.nav_settings)).performClick()
+            compose.onNodeWithText(text(R.string.settings_app_language)).performClick()
+            compose.onNodeWithTag("app-language-options").performScrollToNode(hasText("Русский"))
+            compose.onNodeWithText("Русский").performClick()
+
+            val russianLabel = "Язык приложения"
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(russianLabel).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals("ru", AppCompatDelegate.getApplicationLocales().toLanguageTags())
+            assertEquals(systemLocales, LocaleManagerCompat.getSystemLocales(context))
+
+            compose.activityRule.scenario.recreate()
+            compose.onNodeWithText(russianLabel).assertIsDisplayed().performClick()
+            compose.onNodeWithText("Язык системы").performClick()
+            assertTrue(AppCompatDelegate.getApplicationLocales().isEmpty)
+            assertEquals(systemLocales, LocaleManagerCompat.getSystemLocales(context))
+        } finally {
+            if (AppCompatDelegate.getApplicationLocales() != previousLocales) {
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    AppCompatDelegate.setApplicationLocales(previousLocales)
+                }
+            }
+        }
     }
 
     @Test

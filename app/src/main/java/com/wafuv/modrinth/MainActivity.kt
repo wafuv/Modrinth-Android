@@ -23,13 +23,19 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        incoming.value = intent.data
+        incoming.value = if (savedInstanceState == null) intent.data
+        else savedInstanceState.getString("pendingLink")?.let(Uri::parse)
         val theme = settings.observe("theme", "dark")
         setContent {
             val mode by theme.collectAsStateWithLifecycle("dark")
             val uri by incoming.collectAsStateWithLifecycle()
             ClientTheme(mode) { AppNavigation(uri, consumeUri = { incoming.value = null }) }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("pendingLink", incoming.value?.toString())
     }
 
     override fun onNewIntent(intent: Intent) {

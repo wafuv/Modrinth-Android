@@ -345,4 +345,6 @@
     <string name="queue_known_size">Known size: %1$s</string>
     <string name="queue_size_unknown">Size unknown</string>
     <string name="project_more_actions">More actions</string>
+    <string name="settings_app_language">App language</string>
+    <string name="settings_system_language">System language</string>
 </resources>

@@ -349,4 +349,6 @@
     <string name="queue_known_size">Známá velikost: %1$s</string>
     <string name="queue_size_unknown">Neznámá velikost</string>
     <string name="project_more_actions">Další akce</string>
+    <string name="settings_app_language">Jazyk aplikace</string>
+    <string name="settings_system_language">Jazyk systému</string>
 </resources>

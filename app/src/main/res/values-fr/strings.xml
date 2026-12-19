@@ -347,4 +347,6 @@
     <string name="queue_known_size">Taille connue : %1$s</string>
     <string name="queue_size_unknown">Taille inconnue</string>
     <string name="project_more_actions">Plus d’actions</string>
+    <string name="settings_app_language">Langue de l’application</string>
+    <string name="settings_system_language">Langue du système</string>
 </resources>

@@ -349,4 +349,6 @@
     <string name="queue_known_size">Відомий розмір: %1$s</string>
     <string name="queue_size_unknown">Розмір невідомий</string>
     <string name="project_more_actions">Інші дії</string>
+    <string name="settings_app_language">Мова застосунку</string>
+    <string name="settings_system_language">Мова системи</string>
 </resources>

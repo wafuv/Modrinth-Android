@@ -345,4 +345,6 @@
     <string name="queue_known_size">Bilinen boyut: %1$s</string>
     <string name="queue_size_unknown">Boyut bilinmiyor</string>
     <string name="project_more_actions">Diğer işlemler</string>
+    <string name="settings_app_language">Uygulama dili</string>
+    <string name="settings_system_language">Sistem dili</string>
 </resources>

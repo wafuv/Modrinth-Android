@@ -343,4 +343,6 @@
     <string name="queue_known_size">已知大小：%1$s</string>
     <string name="queue_size_unknown">大小未知</string>
     <string name="project_more_actions">更多操作</string>
+    <string name="settings_app_language">應用程式語言</string>
+    <string name="settings_system_language">系統語言</string>
 </resources>
