@@ -48,22 +48,28 @@ class NavigationTest {
                 System.currentTimeMillis(),
             ))
         }
-        compose.runOnIdle {
-            InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(
-                activity,
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://modrinth.com/mod/overflow-test")),
-            )
+        val originalIntent = activity.intent
+        try {
+            compose.runOnIdle {
+                InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(
+                    activity,
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://modrinth.com/mod/overflow-test")),
+                )
+            }
+            val more = text(R.string.project_more_actions)
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(more).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(text(R.string.action_download)).assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.project_save)).assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.action_share)).assertDoesNotExist()
+            compose.onNodeWithContentDescription(more).performClick()
+            compose.onNodeWithText(text(R.string.action_share)).assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.project_qr)).performClick()
+            compose.onNodeWithText(text(R.string.qr_title)).assertIsDisplayed()
+            compose.onNodeWithText(text(R.string.action_done)).performClick()
+        } finally {
+            // ActivityScenario identifies its activity by the intent it launched with.
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.intent = originalIntent }
         }
-        val more = text(R.string.project_more_actions)
-        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription(more).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(text(R.string.action_download)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.project_save)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.action_share)).assertDoesNotExist()
-        compose.onNodeWithContentDescription(more).performClick()
-        compose.onNodeWithText(text(R.string.action_share)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.project_qr)).performClick()
-        compose.onNodeWithText(text(R.string.qr_title)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.action_done)).performClick()
     }
 
     @Test
