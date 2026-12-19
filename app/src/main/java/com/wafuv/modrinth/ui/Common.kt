@@ -7,16 +7,22 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -102,7 +108,7 @@ fun Avatar(url: String?, name: String, size: Int = 54) {
 @Composable
 fun ProjectTile(
     title: String, description: String, icon: String?, onClick: () -> Unit,
-    author: String = "", tags: List<String> = emptyList(), stats: String = "",
+    author: String = "", tags: List<String> = emptyList(), metadata: @Composable () -> Unit = {},
 ) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
@@ -121,9 +127,34 @@ fun ProjectTile(
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 tags.take(5).forEach { Tag(it) }
             }
-            if (stats.isNotBlank()) Text(stats, style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                ProvideTextStyle(MaterialTheme.typography.labelMedium, metadata)
+            }
         }
+    }
+}
+
+@Composable
+fun AppIcon(@DrawableRes drawable: Int, modifier: Modifier = Modifier, description: String? = null) {
+    Icon(painterResource(drawable), contentDescription = description, modifier = modifier)
+}
+
+@Composable
+fun ProjectStatistics(downloads: Long, followers: Long? = null, detail: String = "") {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        StatValue(R.drawable.ic_download, R.string.enum_downloads, downloads)
+        if (followers != null) StatValue(R.drawable.ic_heart, R.string.stats_followers, followers)
+        if (detail.isNotBlank()) Text(detail)
+    }
+}
+
+@Composable
+fun StatValue(@DrawableRes drawable: Int, @StringRes label: Int, value: Long) {
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(value, locale) { NumberFormat.getIntegerInstance(locale).format(value) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        AppIcon(drawable, Modifier.size(16.dp), description = stringResource(label))
+        Text(number)
     }
 }
 

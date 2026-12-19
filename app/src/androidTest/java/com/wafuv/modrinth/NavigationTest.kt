@@ -126,7 +126,7 @@ class NavigationTest {
         compose.onNodeWithText(text(R.string.nav_settings)).performClick()
         compose.onNodeWithText(text(R.string.news_title)).performScrollTo().performClick()
 
-        val back = compose.onNodeWithText("‹  " + text(R.string.action_back))
+        val back = compose.onNodeWithText(text(R.string.action_back))
         val topInset = compose.runOnIdle {
             checkNotNull(ViewCompat.getRootWindowInsets(compose.activity.window.decorView))
                 .getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()).top

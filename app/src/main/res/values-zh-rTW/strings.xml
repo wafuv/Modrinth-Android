@@ -131,8 +131,8 @@
     <string name="tab_changelog">更新記錄</string>
     <string name="tab_versions">版本</string>
     <string name="tab_details">詳細資料</string>
-    <string name="project_saved">★ 已儲存</string>
-    <string name="project_save">☆ 儲存</string>
+    <string name="project_saved">已儲存</string>
+    <string name="project_save">儲存</string>
     <string name="project_qr">QR</string>
     <string name="project_track">追蹤更新</string>
     <string name="project_add_to_collection">加入收藏集</string>
@@ -345,4 +345,6 @@
     <string name="project_more_actions">更多操作</string>
     <string name="settings_app_language">應用程式語言</string>
     <string name="settings_system_language">系統語言</string>
+    <string name="stats_followers">追蹤者</string>
+    <string name="stats_badges">徽章</string>
 </resources>

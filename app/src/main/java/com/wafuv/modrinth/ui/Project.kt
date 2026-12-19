@@ -3,7 +3,6 @@ package com.wafuv.modrinth.ui
 import androidx.compose.ui.res.stringResource
 import com.wafuv.modrinth.R
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -22,14 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -75,35 +71,33 @@ fun ProjectScreen(
                     Column {
                         Text(typeName(project.type), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                         Text(project.title, style = MaterialTheme.typography.headlineMedium)
-                        Text("↓ ${project.downloads.formatted()}   ♡ ${project.followers.formatted()}   ·   ${enumText(project.status)}")
+                        ProjectStatistics(project.downloads, project.followers, enumText(project.status))
                     }
                 }
             }
             item { Text(project.description, style = MaterialTheme.typography.bodyLarge) }
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Button(onClick = { tab = 3 }) { Text(stringResource(R.string.action_download)) }
+                    Button(onClick = { tab = 3 }) {
+                        AppIcon(R.drawable.ic_download, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.action_download))
+                    }
                     OutlinedButton(onClick = {
                         vm.action {
                             if (saved) vm.local.removeBookmark(project.id)
                             else vm.local.bookmark(Bookmark(project.id, project.title, project.description, project.icon))
                         }
-                    }) { Text(stringResource(if (saved) R.string.project_saved else R.string.project_save)) }
+                    }) {
+                        AppIcon(if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(if (saved) R.string.project_saved else R.string.project_save))
+                    }
                     Box {
                         var expanded by remember { mutableStateOf(false) }
                         val close = { expanded = false }
-                        val description = stringResource(R.string.project_more_actions)
-                        val color = MaterialTheme.colorScheme.onSurfaceVariant
-                        IconButton(
-                            onClick = { expanded = true },
-                            modifier = Modifier.semantics { contentDescription = description },
-                        ) {
-                            Canvas(Modifier.size(24.dp)) {
-                                val spacing = 5.dp.toPx()
-                                for (index in -1..1) {
-                                    drawCircle(color, radius = 1.6.dp.toPx(), center = Offset(center.x, center.y + index * spacing))
-                                }
-                            }
+                        IconButton(onClick = { expanded = true }) {
+                            AppIcon(R.drawable.ic_more, description = stringResource(R.string.project_more_actions))
                         }
                         DropdownMenu(expanded = expanded, onDismissRequest = close) {
                             ProjectMenuItem(R.string.action_share, close) { shareText(context, project.shareUrl) }
@@ -144,8 +138,14 @@ fun ProjectScreen(
                             images.forEachIndexed { column, image ->
                                 Card(onClick = { fullImage = row * 2 + column }, modifier = Modifier.weight(1f)) {
                                     AsyncImage(image.url, image.title, Modifier.fillMaxWidth().aspectRatio(1.7f), contentScale = ContentScale.Crop)
-                                    Text(listOfNotNull(image.title, if (image.featured) "★" else null).joinToString(" "),
-                                        Modifier.padding(8.dp))
+                                    if (!image.title.isNullOrBlank() || image.featured) {
+                                        Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            if (!image.title.isNullOrBlank()) Text(image.title, Modifier.weight(1f, fill = false))
+                                            if (image.featured) AppIcon(R.drawable.ic_star, Modifier.size(16.dp),
+                                                description = stringResource(R.string.field_featured))
+                                        }
+                                    }
                                 }
                             }
                             if (images.size == 1) Spacer(Modifier.weight(1f))
@@ -342,7 +342,11 @@ fun OptionMenu(title: String, value: String, options: List<String>, change: (Str
 fun OptionMenu(title: String, value: String, options: List<String>, change: (String) -> Unit, allowClear: Boolean) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }) { Text((if (value.isBlank()) title else enumText(value)) + " ▾") }
+        OutlinedButton(onClick = { expanded = true }) {
+            Text(if (value.isBlank()) title else enumText(value))
+            Spacer(Modifier.width(4.dp))
+            AppIcon(R.drawable.ic_expand, Modifier.size(18.dp))
+        }
         DropdownMenu(expanded, { expanded = false }) {
             (if (allowClear) listOf("") + options else options).distinct().forEach {
                 DropdownMenuItem(text = { Text(if (it.isBlank()) stringResource(R.string.filter_any) else enumText(it)) },
@@ -376,7 +380,10 @@ fun VersionScreen(vm: ResourceViewModel, endpoint: String, open: (String) -> Uni
         LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Text(version.name, style = MaterialTheme.typography.headlineMedium)
-                Text("${version.number} · ${enumText(version.type)} · ${version.date.shortDate()} · ↓ ${version.downloads.formatted()}")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${version.number} · ${enumText(version.type)} · ${version.date.shortDate()}")
+                    StatValue(R.drawable.ic_download, R.string.enum_downloads, version.downloads)
+                }
                 Text(version.gameVersions.joinToString() + "  •  " + version.loaders.joinToString())
                 TextButton(onClick = { open("project/${version.projectId}") }) { Text(stringResource(R.string.version_open_project)) }
                 if (signedIn) TextButton(onClick = { report = true }) { Text(stringResource(R.string.version_report)) }

@@ -8,11 +8,15 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.*
@@ -137,16 +141,28 @@ private fun VersionForm(vm: ResourceViewModel, project: String, version: JsonObj
         }
     } else {
         val files = current.list("files").map { it.obj() }
-        files.forEachIndexed { index, file ->
-            if (index == 0) Text(stringResource(R.string.files_primary))
-            val hash = file["hashes"]?.obj()?.string("sha1").orEmpty()
-            val active = file.string("primary") == "true"
-            if (hash.isNotBlank()) TextButton(onClick = {
-                vm.action {
-                    vm.repository.write("PATCH", "v2/version/$id", buildJsonObject { putJsonArray("primary_file") { add("sha1"); add(hash) } })
-                    vm.load(Request("v2/version/$id", true), true)
+        if (files.isNotEmpty()) {
+            Text(stringResource(R.string.files_primary))
+            Column(Modifier.selectableGroup()) {
+                files.forEach { file ->
+                    val hash = file["hashes"]?.obj()?.string("sha1").orEmpty()
+                    val active = file.string("primary") == "true"
+                    if (hash.isNotBlank()) {
+                        Row(Modifier.fillMaxWidth().selectable(active, role = Role.RadioButton) {
+                            vm.action {
+                                vm.repository.write("PATCH", "v2/version/$id", buildJsonObject {
+                                    putJsonArray("primary_file") { add("sha1"); add(hash) }
+                                })
+                                vm.load(Request("v2/version/$id", true), true)
+                            }
+                        }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            RadioButton(selected = active, onClick = null)
+                            Text(file.string("filename"))
+                        }
+                    }
                 }
-            }) { Text((if (active) "● " else "○ ") + file.string("filename")) }
+            }
         }
     }
     val busy by vm.actionBusy.collectAsStateWithLifecycle()

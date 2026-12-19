@@ -1,6 +1,7 @@
 package com.wafuv.modrinth.ui
 
 import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -25,12 +26,16 @@ import androidx.navigation.compose.*
 import com.wafuv.modrinth.R
 import com.wafuv.modrinth.domain.modrinthRoute
 
-private data class Destination(val route: String, val symbol: String, @param:StringRes @get:StringRes val label: Int)
+private data class Destination(
+    val route: String,
+    @param:DrawableRes @get:DrawableRes val icon: Int,
+    @param:StringRes @get:StringRes val label: Int,
+)
 private val destinations = listOf(
-    Destination("discover", "⌕", R.string.nav_discover),
-    Destination("library", "☆", R.string.nav_library),
-    Destination("account", "◉", R.string.nav_account),
-    Destination("settings", "⚙", R.string.nav_settings),
+    Destination("discover", R.drawable.ic_search, R.string.nav_discover),
+    Destination("library", R.drawable.ic_library, R.string.nav_library),
+    Destination("account", R.drawable.ic_person, R.string.nav_account),
+    Destination("settings", R.drawable.ic_settings, R.string.nav_settings),
 )
 
 @Composable
@@ -75,7 +80,11 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                             ),
                         ) {
-                            TextButton(onClick = { nav.popBackStack() }) { Text("‹  " + stringResource(R.string.action_back)) }
+                            TextButton(onClick = { nav.popBackStack() }) {
+                                AppIcon(R.drawable.ic_back, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.action_back))
+                            }
                         }
                     }
                 }
@@ -84,7 +93,7 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                 if (isRoot && !wide) NavigationBar {
                     destinations.forEach { destination ->
                         NavigationBarItem(route == destination.route, { nav.select(destination.route) },
-                            icon = { Text(destination.symbol, style = MaterialTheme.typography.titleLarge) },
+                            icon = { AppIcon(destination.icon) },
                             label = { Text(stringResource(destination.label)) })
                     }
                 }
@@ -94,7 +103,7 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                 if (wide) NavigationRail {
                     destinations.forEach { destination ->
                         NavigationRailItem(route == destination.route, { nav.select(destination.route) },
-                            icon = { Text(destination.symbol, style = MaterialTheme.typography.titleLarge) },
+                            icon = { AppIcon(destination.icon) },
                             label = { Text(stringResource(destination.label)) })
                     }
                 }

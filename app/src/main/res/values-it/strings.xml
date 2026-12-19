@@ -131,8 +131,8 @@
     <string name="tab_changelog">Changelog</string>
     <string name="tab_versions">Versioni</string>
     <string name="tab_details">Dettagli</string>
-    <string name="project_saved">★ Salvato</string>
-    <string name="project_save">☆ Salva</string>
+    <string name="project_saved">Salvato</string>
+    <string name="project_save">Salva</string>
     <string name="project_qr">QR</string>
     <string name="project_track">Segui gli aggiornamenti</string>
     <string name="project_add_to_collection">Aggiungi a una raccolta</string>
@@ -349,4 +349,6 @@
     <string name="project_more_actions">Altre azioni</string>
     <string name="settings_app_language">Lingua dell’app</string>
     <string name="settings_system_language">Lingua di sistema</string>
+    <string name="stats_followers">Follower</string>
+    <string name="stats_badges">Distintivi</string>
 </resources>

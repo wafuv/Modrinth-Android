@@ -57,7 +57,7 @@ fun PublicResource(
     val projectStats = remember(projects) {
         val downloads = projects.sumOf { it.string("downloads").toLongOrNull() ?: 0L }
         val followers = projects.sumOf { it.string("followers").toLongOrNull() ?: 0L }
-        "↓ ${downloads.formatted()}   ♡ ${followers.formatted()}"
+        downloads to followers
     }
 
     val context = LocalContext.current
@@ -78,7 +78,9 @@ fun PublicResource(
                 Markdown(profile.string("bio").ifEmpty { profile.string("description") }, link)
                 if (kind == "user") {
                     Text(listOf(profile.string("role"), profile.string("created").shortDate()).filter(String::isNotBlank).joinToString(" · "))
-                    if (profile.string("badges").toLongOrNull()?.let { it > 0 } == true) Text("✦ ${profile.string("badges")}")
+                    profile.string("badges").toLongOrNull()?.takeIf { it > 0 }?.let { badges ->
+                        StatValue(R.drawable.ic_star, R.string.stats_badges, badges)
+                    }
                     if (signedIn) TextButton(onClick = { report = true }) { Text(stringResource(R.string.report_profile)) }
                 }
                 if (kind == "collection" && profile.string("status") != "private") {
@@ -92,7 +94,7 @@ fun PublicResource(
                 Failure(projectState.error) { projectRequest?.let { vm.load(it, true) } }
             }
             is Remote.Data -> {
-                if (kind == "user") item(key = "project-stats") { Text(projectStats) }
+                if (kind == "user") item(key = "project-stats") { ProjectStatistics(projectStats.first, projectStats.second) }
                 if (projects.isEmpty()) item(key = "projects-empty") { Text(stringResource(R.string.no_projects)) }
                 items(projects, key = { "project/${it.string("id")}" }, contentType = { "project" }) {
                     ProjectListTile(it, open)
@@ -150,8 +152,7 @@ private fun ProjectListTile(project: JsonObject, open: (String) -> Unit, private
         project.string("icon_url"),
         { open("$route/${project.string("id")}") },
         tags = tags,
-        stats = stats,
-    )
+    ) { if (stats.isNotBlank()) Text(stats) }
 }
 
 @Composable

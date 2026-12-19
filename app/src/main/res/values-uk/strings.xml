@@ -131,8 +131,8 @@
     <string name="tab_changelog">Список змін</string>
     <string name="tab_versions">Версії</string>
     <string name="tab_details">Відомості</string>
-    <string name="project_saved">★ У закладках</string>
-    <string name="project_save">☆ У закладки</string>
+    <string name="project_saved">У закладках</string>
+    <string name="project_save">У закладки</string>
     <string name="project_qr">QR</string>
     <string name="project_track">Стежити за оновленнями</string>
     <string name="project_add_to_collection">Додати до колекції</string>
@@ -351,4 +351,6 @@
     <string name="project_more_actions">Інші дії</string>
     <string name="settings_app_language">Мова застосунку</string>
     <string name="settings_system_language">Мова системи</string>
+    <string name="stats_followers">Підписники</string>
+    <string name="stats_badges">Значки</string>
 </resources>

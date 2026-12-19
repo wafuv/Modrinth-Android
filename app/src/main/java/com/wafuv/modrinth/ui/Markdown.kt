@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.wafuv.modrinth.R
 import coil3.SingletonImageLoader
 import coil3.asDrawable
 import coil3.request.ImageRequest
@@ -78,7 +79,9 @@ fun Markdown(source: String, link: (String) -> Unit) {
             else {
                 var expanded by remember { mutableStateOf(false) }
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text((if (expanded) "▾ " else "▸ ") + summary.replace(htmlTag, ""))
+                    AppIcon(if (expanded) R.drawable.ic_expand else R.drawable.ic_forward, Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(summary.replace(htmlTag, ""))
                 }
                 if (expanded) MarkdownText(text, link)
             }

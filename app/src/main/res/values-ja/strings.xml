@@ -131,8 +131,8 @@
     <string name="tab_changelog">変更履歴</string>
     <string name="tab_versions">バージョン</string>
     <string name="tab_details">詳細</string>
-    <string name="project_saved">★ 保存済み</string>
-    <string name="project_save">☆ 保存</string>
+    <string name="project_saved">保存済み</string>
+    <string name="project_save">保存</string>
     <string name="project_qr">QR</string>
     <string name="project_track">更新を追跡</string>
     <string name="project_add_to_collection">コレクションに追加</string>
@@ -345,4 +345,6 @@
     <string name="project_more_actions">その他の操作</string>
     <string name="settings_app_language">アプリの言語</string>
     <string name="settings_system_language">システムの言語</string>
+    <string name="stats_followers">フォロワー</string>
+    <string name="stats_badges">バッジ</string>
 </resources>

@@ -51,7 +51,9 @@ fun NewsScreen(vm: ResourceViewModel, link: (String) -> Unit) {
                 else if (articles.orEmpty().isEmpty()) Text(stringResource(R.string.news_empty))
             }
             items(articles.orEmpty(), key = { it.url }) { item ->
-                ProjectTile(item.title, item.summary, null, { selected = item.url }, stats = item.date)
+                ProjectTile(item.title, item.summary, null, { selected = item.url }) {
+                    if (item.date.isNotBlank()) Text(item.date)
+                }
             }
         }
     }

@@ -131,8 +131,8 @@
     <string name="tab_changelog">Seznam změn</string>
     <string name="tab_versions">Verze</string>
     <string name="tab_details">Podrobnosti</string>
-    <string name="project_saved">★ Uloženo</string>
-    <string name="project_save">☆ Uložit</string>
+    <string name="project_saved">Uloženo</string>
+    <string name="project_save">Uložit</string>
     <string name="project_qr">QR</string>
     <string name="project_track">Sledovat aktualizace</string>
     <string name="project_add_to_collection">Přidat do kolekce</string>
@@ -351,4 +351,6 @@
     <string name="project_more_actions">Další akce</string>
     <string name="settings_app_language">Jazyk aplikace</string>
     <string name="settings_system_language">Jazyk systému</string>
+    <string name="stats_followers">Sledující</string>
+    <string name="stats_badges">Odznaky</string>
 </resources>

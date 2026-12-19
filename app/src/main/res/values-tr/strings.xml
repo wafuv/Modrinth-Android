@@ -131,8 +131,8 @@
     <string name="tab_changelog">Değişiklik günlüğü</string>
     <string name="tab_versions">Sürümler</string>
     <string name="tab_details">Ayrıntılar</string>
-    <string name="project_saved">★ Kaydedildi</string>
-    <string name="project_save">☆ Kaydet</string>
+    <string name="project_saved">Kaydedildi</string>
+    <string name="project_save">Kaydet</string>
     <string name="project_qr">QR</string>
     <string name="project_track">Güncellemeleri izle</string>
     <string name="project_add_to_collection">Koleksiyona ekle</string>
@@ -347,4 +347,6 @@
     <string name="project_more_actions">Diğer işlemler</string>
     <string name="settings_app_language">Uygulama dili</string>
     <string name="settings_system_language">Sistem dili</string>
+    <string name="stats_followers">Takipçiler</string>
+    <string name="stats_badges">Rozetler</string>
 </resources>

@@ -124,7 +124,12 @@ fun AddToCollection(vm: ResourceViewModel, project: String, close: () -> Unit) {
                                 })
                                 vm.load(request, true)
                             }
-                        }) { Text((if (hasProject) "✓ " else "+ ") + item.string("name")) }
+                        }) {
+                            AppIcon(if (hasProject) R.drawable.ic_check else R.drawable.ic_add, Modifier.size(18.dp),
+                                description = stringResource(if (hasProject) R.string.action_remove else R.string.project_add_to_collection))
+                            Spacer(Modifier.width(6.dp))
+                            Text(item.string("name"))
+                        }
                     }
                 }
             }

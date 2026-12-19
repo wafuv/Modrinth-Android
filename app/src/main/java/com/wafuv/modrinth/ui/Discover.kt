@@ -173,7 +173,11 @@ private fun DiscoverControls(vm: DiscoverViewModel, toggleFilters: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = toggleFilters) { Text(stringResource(R.string.filters)) }
             Box {
-                TextButton(onClick = { orderOpen = true }) { Text(orderName(filters.order) + "  ▾") }
+                TextButton(onClick = { orderOpen = true }) {
+                    Text(orderName(filters.order))
+                    Spacer(Modifier.width(4.dp))
+                    AppIcon(R.drawable.ic_expand, Modifier.size(18.dp))
+                }
                 DropdownMenu(orderOpen, { orderOpen = false }) {
                     searchOrders.forEach { order ->
                         DropdownMenuItem(text = { Text(orderName(order)) }, onClick = {
@@ -206,13 +210,12 @@ private fun DiscoverResults(vm: DiscoverViewModel, open: (String) -> Unit, modif
         items(hits.itemCount, key = hits.itemKey { it.id }, contentType = { "project" }) { index ->
             val hit = hits[index] ?: return@items
             val tags = remember(hit) { hit.displayCategories.ifEmpty { hit.categories }.take(4) + hit.versions.takeLast(1) }
-            val stats = remember(hit) {
-                "↓ ${hit.downloads.formatted()}   ♡ ${hit.follows.formatted()}   ·   ${hit.updated.shortDate()}"
-            }
             ProjectTile(hit.title, hit.description, hit.icon, {
                 vm.rememberSearch()
                 open("project/${hit.id}")
-            }, hit.author, tags, stats)
+            }, hit.author, tags) {
+                ProjectStatistics(hit.downloads, hit.follows, hit.updated.shortDate())
+            }
         }
         when (val state = hits.loadState.append) {
             is LoadState.Loading -> item(span = { GridItemSpan(maxLineSpan) }) { Loading() }
