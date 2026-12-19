@@ -2,8 +2,6 @@
 
 An unofficial Modrinth client with a native Kotlin and Jetpack Compose interface. It runs on Android 8.0 and later and defaults to the dark theme.
 
-**made by wafuv**
-
 ## Installation
 
 Download the signed APK from [GitHub Releases](https://github.com/wafuv/Modrinth-Android/releases). For an installation over ADB, run `adb install -r` with the path to the downloaded APK.
