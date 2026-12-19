@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -52,6 +53,8 @@ fun ActionStatus(vm: ResourceViewModel) {
 fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
     val context = LocalContext.current
     val entries by vm.transfers.entries.collectAsStateWithLifecycle(emptyList())
+    val queue by vm.transfers.queue.collectAsStateWithLifecycle(emptyList())
+    val busy by vm.actionBusy.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle(emptyList())
     var pane by rememberSaveable { mutableIntStateOf(0) }
     var pack by remember { mutableStateOf<PackIndex?>(null) }
@@ -90,6 +93,27 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
                 }
             }
             1 -> {
+                if (queue.isNotEmpty()) {
+                    item(key = "queue-summary") { DownloadQueueSummary(queue, busy) {
+                        val ids = queue.mapTo(mutableSetOf()) { it.id }
+                        vm.action { vm.transfers.startQueue(ids) }
+                    } }
+                    items(queue, key = { "queued/${it.id}" }) { entry ->
+                        ListItem(
+                            headlineContent = { Text(entry.file.filename) },
+                            supportingContent = {
+                                val size = entry.file.size
+                                Text(if (size > 0) Formatter.formatShortFileSize(context, size) else stringResource(R.string.queue_size_unknown))
+                            },
+                            trailingContent = {
+                                TextButton(onClick = { vm.action { vm.transfers.removeFromQueue(entry.id) } }, enabled = !busy) {
+                                    Text(stringResource(R.string.action_remove))
+                                }
+                            },
+                        )
+                    }
+                    item { HorizontalDivider() }
+                }
                 if (Build.VERSION.SDK_INT >= 33 &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     item {
@@ -98,7 +122,7 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
                         }
                     }
                 }
-                if (entries.isEmpty()) item { Text(stringResource(R.string.library_no_downloads)) }
+                if (entries.isEmpty() && queue.isEmpty()) item { Text(stringResource(R.string.library_no_downloads)) }
                 items(entries, key = { it.id }) { DownloadRow(vm, it) }
             }
             2 -> item {
@@ -128,6 +152,27 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
                 }
             }, enabled = files.isNotEmpty()) { Text(stringResource(R.string.pack_download_files)) } },
             dismissButton = { TextButton(onClick = { pack = null }) { Text(stringResource(R.string.action_close)) } })
+    }
+}
+
+@Composable
+private fun DownloadQueueSummary(queue: List<QueuedDownload>, busy: Boolean, start: () -> Unit) {
+    val context = LocalContext.current
+    val total = remember(queue) {
+        queue.fold(0L) { bytes, entry -> bytes + entry.file.size.coerceIn(0L, Long.MAX_VALUE - bytes) }
+    }
+    val sizeLabel = when {
+        total == 0L -> stringResource(R.string.queue_size_unknown)
+        queue.any { it.file.size <= 0 } -> stringResource(R.string.queue_known_size, Formatter.formatShortFileSize(context, total))
+        else -> stringResource(R.string.queue_total_size, Formatter.formatShortFileSize(context, total))
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.queue_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.pack_files_count, queue.size))
+            Text(sizeLabel)
+            Button(onClick = start, enabled = !busy) { Text(stringResource(R.string.queue_start)) }
+        }
     }
 }
 

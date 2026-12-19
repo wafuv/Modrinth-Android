@@ -12,11 +12,22 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.decodeFromJsonElement
+
+@Serializable
+data class QueuedDownload(val id: String, val file: ReleaseFile)
 
 @Singleton
 class TransferController @Inject constructor(
@@ -27,8 +38,57 @@ class TransferController @Inject constructor(
 ) {
     val work = WorkManager.getInstance(context)
     val entries = local.downloads()
+    private val queueLock = Mutex()
+    private val queueSerializer = ListSerializer(QueuedDownload.serializer())
+    val queue = settings.observe("downloadQueue", "[]").distinctUntilChanged().map { saved ->
+        repository.json.decodeFromString(queueSerializer, saved)
+    }
 
     suspend fun enqueueVersion(version: Version, artifact: ReleaseFile, includeDependencies: Boolean) {
+        resolveFiles(version, artifact, includeDependencies).forEach { enqueue(it) }
+    }
+
+    suspend fun addVersionToQueue(version: Version, artifact: ReleaseFile, includeDependencies: Boolean) {
+        val files = resolveFiles(version, artifact, includeDependencies)
+        require(files.all { it.filename.isNotBlank() })
+        queueLock.withLock {
+            val current = queue.first()
+            val existingUrls = current.mapTo(mutableSetOf()) { it.file.url }
+            val additions = files.filter { existingUrls.add(it.url) }.map { file ->
+                QueuedDownload(UUID.randomUUID().toString(), file)
+            }
+            if (additions.isNotEmpty()) saveQueue(current + additions)
+        }
+    }
+
+    suspend fun removeFromQueue(id: String) = queueLock.withLock {
+        saveQueue(queue.first().filterNot { it.id == id })
+    }
+
+    suspend fun startQueue(ids: Set<String>) = queueLock.withLock {
+        var remaining = queue.first()
+        for (entry in remaining.filter { it.id in ids }) {
+            currentCoroutineContext().ensureActive()
+            withContext(NonCancellable) {
+                val download = local.download(entry.id)
+                // The worker may already exist if the app closed before saving the remaining queue.
+                when {
+                    download == null -> enqueue(entry.file, entry.id)
+                    download.outputName == null && withContext(Dispatchers.IO) {
+                        work.getWorkInfosForUniqueWork("download/${entry.id}").get().isEmpty()
+                    } -> resume(entry.id)
+                }
+                remaining = remaining.filterNot { it.id == entry.id }
+                saveQueue(remaining)
+            }
+        }
+    }
+
+    private suspend fun saveQueue(entries: List<QueuedDownload>) {
+        settings.set("downloadQueue", repository.json.encodeToString(queueSerializer, entries))
+    }
+
+    private suspend fun resolveFiles(version: Version, artifact: ReleaseFile, includeDependencies: Boolean): List<ReleaseFile> {
         val files = mutableListOf(artifact)
         if (includeDependencies) {
             val visited = mutableSetOf(version.id)
@@ -55,15 +115,16 @@ class TransferController @Inject constructor(
             }
             walk(version)
         }
-        files.distinctBy { it.url }.forEach { enqueue(it) }
+        return files.distinctBy { it.url }
     }
 
-    suspend fun enqueue(file: ReleaseFile) {
+    suspend fun enqueue(file: ReleaseFile) = enqueue(file, UUID.randomUUID().toString())
+
+    private suspend fun enqueue(file: ReleaseFile, id: String) {
         require(file.filename.isNotBlank())
-        val id = UUID.randomUUID().toString()
         settings.set("transfer/$id", repository.json.encodeToString(ReleaseFile.serializer(), file))
-        local.recordDownload(DownloadEntry(id, file.filename, System.currentTimeMillis()))
         try {
+            local.recordDownload(DownloadEntry(id, file.filename, System.currentTimeMillis()))
             resume(id)
         } catch (error: Exception) {
             local.removeDownload(id)

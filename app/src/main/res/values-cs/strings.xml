@@ -341,4 +341,11 @@
         <item quantity="many">%d projektu</item>
         <item quantity="other">%d projektů</item>
     </plurals>
+    <string name="queue_title">Fronta stahování</string>
+    <string name="queue_add">Přidat do fronty</string>
+    <string name="queue_added">Ve frontě</string>
+    <string name="queue_start">Stáhnout vše</string>
+    <string name="queue_total_size">Celková velikost: %1$s</string>
+    <string name="queue_known_size">Známá velikost: %1$s</string>
+    <string name="queue_size_unknown">Neznámá velikost</string>
 </resources>

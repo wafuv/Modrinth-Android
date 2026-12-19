@@ -335,4 +335,11 @@
     <plurals name="collection_projects_count">
         <item quantity="other">%d件のプロジェクト</item>
     </plurals>
+    <string name="queue_title">ダウンロードキュー</string>
+    <string name="queue_add">キューに追加</string>
+    <string name="queue_added">キューに追加済み</string>
+    <string name="queue_start">すべてダウンロード</string>
+    <string name="queue_total_size">合計サイズ：%1$s</string>
+    <string name="queue_known_size">判明しているサイズ：%1$s</string>
+    <string name="queue_size_unknown">サイズ不明</string>
 </resources>

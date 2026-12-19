@@ -335,4 +335,11 @@
     <plurals name="collection_projects_count">
         <item quantity="other">프로젝트 %d개</item>
     </plurals>
+    <string name="queue_title">다운로드 대기열</string>
+    <string name="queue_add">대기열에 추가</string>
+    <string name="queue_added">대기열에 있음</string>
+    <string name="queue_start">모두 다운로드</string>
+    <string name="queue_total_size">전체 크기: %1$s</string>
+    <string name="queue_known_size">확인된 크기: %1$s</string>
+    <string name="queue_size_unknown">크기 알 수 없음</string>
 </resources>

@@ -341,4 +341,11 @@
         <item quantity="many">%d проектов</item>
         <item quantity="other">%d проекта</item>
     </plurals>
+    <string name="queue_title">Очередь загрузок</string>
+    <string name="queue_add">В очередь</string>
+    <string name="queue_added">В очереди</string>
+    <string name="queue_start">Скачать всё</string>
+    <string name="queue_total_size">Общий размер: %1$s</string>
+    <string name="queue_known_size">Известный размер: %1$s</string>
+    <string name="queue_size_unknown">Размер неизвестен</string>
 </resources>

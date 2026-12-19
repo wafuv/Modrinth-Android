@@ -66,6 +66,8 @@ interface LocalStore {
 
     @Query("SELECT * FROM DownloadEntry ORDER BY time DESC")
     fun downloads(): Flow<List<DownloadEntry>>
+    @Query("SELECT * FROM DownloadEntry WHERE id = :id")
+    suspend fun download(id: String): DownloadEntry?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun recordDownload(entry: DownloadEntry)
     @Query("UPDATE DownloadEntry SET outputName = :filename WHERE id = :id")

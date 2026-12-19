@@ -335,4 +335,11 @@
     <plurals name="collection_projects_count">
         <item quantity="other">%d 個專案</item>
     </plurals>
+    <string name="queue_title">下載佇列</string>
+    <string name="queue_add">加入佇列</string>
+    <string name="queue_added">已加入佇列</string>
+    <string name="queue_start">全部下載</string>
+    <string name="queue_total_size">總大小：%1$s</string>
+    <string name="queue_known_size">已知大小：%1$s</string>
+    <string name="queue_size_unknown">大小未知</string>
 </resources>

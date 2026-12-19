@@ -339,4 +339,11 @@
         <item quantity="many">%d di progetti</item>
         <item quantity="other">%d progetti</item>
     </plurals>
+    <string name="queue_title">Coda di download</string>
+    <string name="queue_add">Aggiungi alla coda</string>
+    <string name="queue_added">In coda</string>
+    <string name="queue_start">Scarica tutto</string>
+    <string name="queue_total_size">Dimensione totale: %1$s</string>
+    <string name="queue_known_size">Dimensione nota: %1$s</string>
+    <string name="queue_size_unknown">Dimensione sconosciuta</string>
 </resources>

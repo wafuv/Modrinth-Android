@@ -324,7 +324,21 @@ fun OptionMenu(title: String, value: String, options: List<String>, change: (Str
 fun VersionScreen(vm: ResourceViewModel, endpoint: String, open: (String) -> Unit, link: (String) -> Unit, private: Boolean = false) {
     Loaded(vm, Request(endpoint, private)) { data ->
         val version = remember(data) { vm.repository.json.decodeFromJsonElement<Version>(data) }
-        var selected by remember { mutableStateOf<ReleaseFile?>(null) }
+        var selected by remember { mutableStateOf<DownloadSelection?>(null) }
+        val queue by vm.transfers.queue.collectAsStateWithLifecycle(emptyList())
+        val queuedUrls = remember(queue) { queue.mapTo(mutableSetOf()) { it.file.url } }
+        val busy by vm.actionBusy.collectAsStateWithLifecycle()
+        val hasRequiredDependencies = remember(version) { version.dependencies.any { it.type == "required" } }
+        fun submit(selection: DownloadSelection, includeDependencies: Boolean) {
+            vm.action {
+                if (selection.addToQueue) vm.transfers.addVersionToQueue(version, selection.file, includeDependencies)
+                else vm.transfers.enqueueVersion(version, selection.file, includeDependencies)
+            }
+        }
+        fun select(file: ReleaseFile, addToQueue: Boolean) {
+            val selection = DownloadSelection(file, addToQueue)
+            if (hasRequiredDependencies) selected = selection else submit(selection, includeDependencies = false)
+        }
         var report by rememberSaveable { mutableStateOf(false) }
         val signedIn by vm.signedIn.collectAsStateWithLifecycle()
         LazyColumn(contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -343,7 +357,15 @@ fun VersionScreen(vm: ResourceViewModel, endpoint: String, open: (String) -> Uni
                         val size = android.text.format.Formatter.formatShortFileSize(LocalContext.current, file.size)
                         Text(if (file.primary) stringResource(R.string.file_primary, size) else size)
                         file.hashes.forEach { (algorithm, hash) -> Text("$algorithm  $hash", style = MaterialTheme.typography.bodySmall) }
-                        Button(onClick = { selected = file }) { Text(stringResource(R.string.action_download)) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { select(file, addToQueue = false) }, enabled = !busy) {
+                                Text(stringResource(R.string.action_download))
+                            }
+                            val queued = file.url in queuedUrls
+                            OutlinedButton(onClick = { select(file, addToQueue = true) }, enabled = !busy && !queued) {
+                                Text(stringResource(if (queued) R.string.queue_added else R.string.queue_add))
+                            }
+                        }
                     }
                 }
             }
@@ -367,26 +389,25 @@ fun VersionScreen(vm: ResourceViewModel, endpoint: String, open: (String) -> Uni
             }
             item { Markdown(version.changelog.orEmpty(), link) }
         }
-        selected?.let { file ->
-            val dismiss = { selected = null }
-            if (version.dependencies.any { it.type == "required" }) {
-                AlertDialog(onDismissRequest = dismiss,
-                    title = { Text(stringResource(R.string.dependency_dialog_title)) },
-                    text = { Text(stringResource(R.string.dependency_dialog_text)) },
-                    confirmButton = { TextButton(onClick = {
-                        vm.action { vm.transfers.enqueueVersion(version, file, true) }; dismiss()
-                    }) { Text(stringResource(R.string.action_include)) } },
-                    dismissButton = { TextButton(onClick = {
-                        vm.action { vm.transfers.enqueueVersion(version, file, false) }; dismiss()
-                    }) { Text(stringResource(R.string.file_only)) } },
-                )
-            } else {
-                LaunchedEffect(file) { vm.action { vm.transfers.enqueueVersion(version, file, false) }; dismiss() }
-            }
+        selected?.let { selection ->
+            AlertDialog(onDismissRequest = { selected = null },
+                title = { Text(stringResource(R.string.dependency_dialog_title)) },
+                text = { Text(stringResource(R.string.dependency_dialog_text)) },
+                confirmButton = { TextButton(onClick = {
+                    selected = null
+                    submit(selection, includeDependencies = true)
+                }) { Text(stringResource(R.string.action_include)) } },
+                dismissButton = { TextButton(onClick = {
+                    selected = null
+                    submit(selection, includeDependencies = false)
+                }) { Text(stringResource(R.string.file_only)) } },
+            )
         }
         if (report) ReportDialog(vm, "version", version.id) { report = false }
     }
 }
+
+private data class DownloadSelection(val file: ReleaseFile, val addToQueue: Boolean)
 
 @Composable
 private fun GalleryOverlay(images: List<GalleryImage>, start: Int, close: () -> Unit) {

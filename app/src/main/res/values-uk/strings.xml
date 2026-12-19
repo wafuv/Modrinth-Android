@@ -341,4 +341,11 @@
         <item quantity="many">%d проєктів</item>
         <item quantity="other">%d проєкту</item>
     </plurals>
+    <string name="queue_title">Черга завантажень</string>
+    <string name="queue_add">Додати до черги</string>
+    <string name="queue_added">У черзі</string>
+    <string name="queue_start">Завантажити все</string>
+    <string name="queue_total_size">Загальний розмір: %1$s</string>
+    <string name="queue_known_size">Відомий розмір: %1$s</string>
+    <string name="queue_size_unknown">Розмір невідомий</string>
 </resources>

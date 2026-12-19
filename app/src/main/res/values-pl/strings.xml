@@ -341,4 +341,11 @@
         <item quantity="many">%d projektów</item>
         <item quantity="other">%d projektu</item>
     </plurals>
+    <string name="queue_title">Kolejka pobierania</string>
+    <string name="queue_add">Dodaj do kolejki</string>
+    <string name="queue_added">W kolejce</string>
+    <string name="queue_start">Pobierz wszystko</string>
+    <string name="queue_total_size">Łączny rozmiar: %1$s</string>
+    <string name="queue_known_size">Znany rozmiar: %1$s</string>
+    <string name="queue_size_unknown">Nieznany rozmiar</string>
 </resources>

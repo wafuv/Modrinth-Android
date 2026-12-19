@@ -337,4 +337,11 @@
         <item quantity="one">%d project</item>
         <item quantity="other">%d projects</item>
     </plurals>
+    <string name="queue_title">Download queue</string>
+    <string name="queue_add">Add to queue</string>
+    <string name="queue_added">In queue</string>
+    <string name="queue_start">Download all</string>
+    <string name="queue_total_size">Total size: %1$s</string>
+    <string name="queue_known_size">Known size: %1$s</string>
+    <string name="queue_size_unknown">Size unknown</string>
 </resources>

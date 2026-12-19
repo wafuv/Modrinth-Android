@@ -339,4 +339,11 @@
         <item quantity="many">%d de projetos</item>
         <item quantity="other">%d projetos</item>
     </plurals>
+    <string name="queue_title">Fila de downloads</string>
+    <string name="queue_add">Adicionar à fila</string>
+    <string name="queue_added">Na fila</string>
+    <string name="queue_start">Baixar tudo</string>
+    <string name="queue_total_size">Tamanho total: %1$s</string>
+    <string name="queue_known_size">Tamanho conhecido: %1$s</string>
+    <string name="queue_size_unknown">Tamanho desconhecido</string>
 </resources>
