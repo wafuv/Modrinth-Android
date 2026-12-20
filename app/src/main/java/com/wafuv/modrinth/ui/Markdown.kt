@@ -1,6 +1,9 @@
 package com.wafuv.modrinth.ui
 
+import android.content.Context
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
+import android.text.Spanned
 import android.text.SpannableString
 import android.widget.TextView
 import androidx.compose.foundation.layout.*
@@ -18,35 +21,48 @@ import coil3.request.SuccessResult
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
+import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
+import io.noties.markwon.ext.tables.TableAwareMovementMethod
+import io.noties.markwon.ext.tables.TablePlugin
+import io.noties.markwon.ext.tasklist.TaskListPlugin
 import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.AsyncDrawable
 import io.noties.markwon.image.AsyncDrawableLoader
+import io.noties.markwon.image.AsyncDrawableScheduler
+import io.noties.markwon.movement.MovementMethodPlugin
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 private class InlineImages(private val view: TextView, private val scope: CoroutineScope) : AsyncDrawableLoader() {
     private val jobs = mutableMapOf<AsyncDrawable, Job>()
     override fun load(drawable: AsyncDrawable) {
-        if (jobs[drawable]?.isActive == true || !drawable.destination.startsWith("https://")) return
-        jobs[drawable] = scope.launch {
+        if (drawable in jobs) return
+        val url = markdownOrigin.resolve(drawable.destination)?.takeIf { it.isHttps } ?: return
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 val size = view.width.takeIf { it > 0 }?.coerceAtMost(1000) ?: 1000
-                val request = ImageRequest.Builder(view.context).data(drawable.destination).size(size).build()
+                val request = ImageRequest.Builder(view.context).data(url.toString()).size(size).build()
                 val result = SingletonImageLoader.get(view.context).execute(request)
                 if (result is SuccessResult && drawable.isAttached) {
-                    drawable.setResult(result.image.asDrawable(view.resources))
+                    val image = result.image.asDrawable(view.resources)
+                    drawable.setResult(image)
+                    (image as? Animatable)?.start()
                 }
             } finally {
-                jobs.remove(drawable)
+                if (jobs[drawable] == currentCoroutineContext()[Job]) jobs.remove(drawable)
             }
         }
+        jobs[drawable] = job
+        job.start()
     }
 
     override fun cancel(drawable: AsyncDrawable) { jobs.remove(drawable)?.cancel() }
     override fun placeholder(drawable: AsyncDrawable): Drawable? = null
 }
 
+private val markdownOrigin = "https://modrinth.com/".toHttpUrl()
 private val disclosure = Regex("""<details[^>]*>\s*<summary[^>]*>(.*?)</summary>(.*?)</details>""",
     setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
 private val youtube = Regex("""<iframe[^>]+src=["'](https://(?:www\.)?youtube(?:-nocookie)?\.com/embed/[^"']+)["'][^>]*>\s*</iframe>""",
@@ -58,6 +74,13 @@ private class MarkdownRender(val markwon: Markwon) {
     var source: String? = null
     var job: Job? = null
 }
+
+internal fun markdownBuilder(context: Context): Markwon.Builder = Markwon.builder(context)
+    .usePlugin(HtmlPlugin.create())
+    .usePlugin(StrikethroughPlugin.create())
+    .usePlugin(TaskListPlugin.create(context))
+    .usePlugin(TablePlugin.create(context))
+    .usePlugin(MovementMethodPlugin.create(TableAwareMovementMethod.create()))
 
 @Composable
 fun Markdown(source: String, link: (String) -> Unit) {
@@ -102,7 +125,7 @@ private fun MarkdownText(source: String, link: (String) -> Unit) {
                 textSize = 16f
                 setLineSpacing(3f, 1f)
                 val loader = InlineImages(this, scope)
-                val markwon = Markwon.builder(context).usePlugin(HtmlPlugin.create())
+                val markwon = markdownBuilder(context)
                     .usePlugin(object : AbstractMarkwonPlugin() {
                         override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
                             builder.asyncDrawableLoader(loader)
@@ -111,9 +134,21 @@ private fun MarkdownText(source: String, link: (String) -> Unit) {
                                 currentLink(resolved)
                             }
                         }
+
+                        override fun beforeSetText(textView: TextView, markdown: Spanned) {
+                            AsyncDrawableScheduler.unschedule(textView)
+                        }
+
+                        override fun afterSetText(textView: TextView) {
+                            AsyncDrawableScheduler.schedule(textView)
+                        }
                     }).build()
                 tag = MarkdownRender(markwon)
             }
+        },
+        onRelease = { view ->
+            (view.tag as MarkdownRender).job?.cancel()
+            AsyncDrawableScheduler.unschedule(view)
         },
         update = { view ->
             view.setTextColor(textColor)
