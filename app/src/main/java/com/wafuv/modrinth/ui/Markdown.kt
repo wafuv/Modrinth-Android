@@ -21,6 +21,7 @@ import coil3.request.SuccessResult
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
+import io.noties.markwon.MarkwonSpansFactory
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tables.TableAwareMovementMethod
 import io.noties.markwon.ext.tables.TablePlugin
@@ -29,11 +30,13 @@ import io.noties.markwon.html.HtmlPlugin
 import io.noties.markwon.image.AsyncDrawable
 import io.noties.markwon.image.AsyncDrawableLoader
 import io.noties.markwon.image.AsyncDrawableScheduler
+import io.noties.markwon.image.ImageSpanFactory
 import io.noties.markwon.movement.MovementMethodPlugin
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.commonmark.node.Image
 
 private class InlineImages(private val view: TextView, private val scope: CoroutineScope) : AsyncDrawableLoader() {
     private val jobs = mutableMapOf<AsyncDrawable, Job>()
@@ -81,6 +84,19 @@ internal fun markdownBuilder(context: Context): Markwon.Builder = Markwon.builde
     .usePlugin(TaskListPlugin.create(context))
     .usePlugin(TablePlugin.create(context))
     .usePlugin(MovementMethodPlugin.create(TableAwareMovementMethod.create()))
+    .usePlugin(object : AbstractMarkwonPlugin() {
+        override fun configureSpansFactory(builder: MarkwonSpansFactory.Builder) {
+            builder.setFactory(Image::class.java, ImageSpanFactory())
+        }
+
+        override fun beforeSetText(textView: TextView, markdown: Spanned) {
+            AsyncDrawableScheduler.unschedule(textView)
+        }
+
+        override fun afterSetText(textView: TextView) {
+            AsyncDrawableScheduler.schedule(textView)
+        }
+    })
 
 @Composable
 fun Markdown(source: String, link: (String) -> Unit) {
@@ -135,13 +151,6 @@ private fun MarkdownText(source: String, link: (String) -> Unit) {
                             }
                         }
 
-                        override fun beforeSetText(textView: TextView, markdown: Spanned) {
-                            AsyncDrawableScheduler.unschedule(textView)
-                        }
-
-                        override fun afterSetText(textView: TextView) {
-                            AsyncDrawableScheduler.schedule(textView)
-                        }
                     }).build()
                 tag = MarkdownRender(markwon)
             }
