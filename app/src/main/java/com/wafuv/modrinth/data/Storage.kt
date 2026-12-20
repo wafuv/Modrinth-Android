@@ -52,6 +52,8 @@ interface LocalStore {
     fun bookmarks(): Flow<List<Bookmark>>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun bookmark(entry: Bookmark)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addBookmarks(entries: List<Bookmark>)
     @Query("DELETE FROM Bookmark WHERE id = :id")
     suspend fun removeBookmark(id: String)
 
@@ -107,6 +109,9 @@ private val Context.settingsStore by preferencesDataStore("settings")
 class AppSettings @Inject constructor(@param:ApplicationContext private val context: Context) {
     private val store get() = context.settingsStore
     fun observe(name: String, default: String = "") = store.data.map { it[stringPreferencesKey(name)] ?: default }
+    fun observeValues(names: List<String>) = store.data.map { preferences ->
+        names.mapNotNull { name -> preferences[stringPreferencesKey(name)]?.takeIf(String::isNotEmpty) }
+    }
     suspend fun set(name: String, value: String) {
         store.edit { it[stringPreferencesKey(name)] = value }
     }

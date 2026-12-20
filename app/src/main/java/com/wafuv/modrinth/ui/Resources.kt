@@ -28,12 +28,16 @@ class ResourceViewModel @Inject constructor(
     val settings: AppSettings,
     val news: NewsRepository,
     val transfers: TransferController,
+    val modLists: ModLists,
 ) : ViewModel() {
     private val responses = mutableMapOf<Request, MutableStateFlow<Remote>>()
     val signedIn = vault.signedIn
     val bookmarks = local.bookmarks()
     val actionError = MutableStateFlow<Throwable?>(null)
     val actionBusy = MutableStateFlow(false)
+    val modListPreview = MutableStateFlow<ModListPreview?>(null)
+    val modListLink = MutableStateFlow<String?>(null)
+    val modListImported = MutableStateFlow(false)
 
     init { viewModelScope.launch { vault.refresh() } }
 

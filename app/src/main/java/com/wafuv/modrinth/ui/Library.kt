@@ -127,6 +127,7 @@ fun LibraryScreen(vm: ResourceViewModel, open: (String) -> Unit) {
             }
             2 -> item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { open("modLists") }) { Text(stringResource(R.string.mod_list_title)) }
                     Button(onClick = { lookup.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.library_identify)) }
                     OutlinedButton(onClick = { import.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.library_open_mrpack)) }
                 }

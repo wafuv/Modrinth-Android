@@ -124,7 +124,14 @@ data class ReleaseFile(
     val size: Long,
     val primary: Boolean,
     val hashes: Map<String, String>,
+    val modListOrigin: ModListOrigin? = null,
 )
+
+@Serializable
+data class ModListOrigin(val projectId: String, val versionId: String, val label: String)
+
+fun Version.fileWithOrigin(file: ReleaseFile): ReleaseFile =
+    file.copy(modListOrigin = ModListOrigin(projectId, id, name))
 
 @Serializable
 data class Dependency(

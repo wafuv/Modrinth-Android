@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wafuv.modrinth.data.*
 import com.wafuv.modrinth.domain.Dependency
+import com.wafuv.modrinth.domain.Project
 import com.wafuv.modrinth.domain.ReleaseFile
 import com.wafuv.modrinth.domain.Version
 import com.wafuv.modrinth.ui.TransferController
@@ -15,16 +16,71 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+import okio.Buffer
 import retrofit2.Response
 
 @RunWith(AndroidJUnit4::class)
 class RepositoryTest {
+    @Test
+    fun exportsModListWithLimitsAndImportsTheExactFile() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val project = Project("Project1", "fixture-mod", "Fixture mod")
+        val file = ReleaseFile("https://cdn.modrinth.com/fixture.jar", "fixture.jar", 500, true, emptyMap())
+        val version = Version("Version1", project.id, "Fixture release", "1", "release", "", emptyList(), emptyList(), files = listOf(file))
+        val api = FakeApi(mapOf("v2/projects" to Json.encodeToString(listOf(project)),
+            "v2/versions" to Json.encodeToString(listOf(version))))
+        val repository = ModrinthRepository(api, database.local(), TokenVault(context), Json)
+        var stored: String? = null
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            assertEquals("pastebin.ai", request.url.host)
+            assertNull(request.header("Authorization"))
+            val reply = if (request.method == "POST") {
+                assertEquals("/api/v1/pastes", request.url.encodedPath)
+                val buffer = Buffer()
+                checkNotNull(request.body).writeTo(buffer)
+                val body = Json.parseToJsonElement(buffer.readUtf8()).jsonObject
+                assertEquals("1h", body["expiration"]?.jsonPrimitive?.content)
+                assertEquals("3", body["max_views"]?.jsonPrimitive?.content)
+                assertEquals("unlisted", body["visibility"]?.jsonPrimitive?.content)
+                stored = body["content"]?.jsonPrimitive?.content
+                assertTrue(checkNotNull(stored).contains(version.id))
+                assertFalse(checkNotNull(stored).contains(file.url))
+                """{"id":"TestPaste1","expires_at":"2030-01-01T01:00:00Z","max_views":3}"""
+            } else {
+                assertEquals("/api/v1/pastes/TestPaste1", request.url.encodedPath)
+                buildJsonObject { put("content", checkNotNull(stored)) }.toString()
+            }
+            okhttp3.Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(if (request.method == "POST") 201 else 200).message("OK").body(reply.toResponseBody()).build()
+        }.build()
+        try {
+            val lists = ModLists(repository, client)
+            val link = lists.share(listOf(ModListItem(project.id, project.title, version.id, file.filename)), "1h", 3)
+            assertEquals("https://pastebin.ai/p/TestPaste1", link)
+            val preview = lists.preview(link)
+            assertEquals(listOf(project.id), preview.bookmarks.map { it.id })
+            assertEquals(listOf(file.url), preview.files.map { it.url })
+            assertEquals(version.id, preview.files.single().modListOrigin?.versionId)
+            assertEquals(0, preview.unavailable)
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun deduplicatesConcurrentRequestsAndFallsBackToCache() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

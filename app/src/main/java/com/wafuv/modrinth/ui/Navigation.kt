@@ -141,6 +141,7 @@ fun AppNavigation(incoming: Uri?, consumeUri: () -> Unit) {
                     }
                     page("organization/{id}") { PublicResource(hiltViewModel(), "organization", it.arguments!!.getString("id")!!, navigate, link) }
                     page("library") { LibraryScreen(hiltViewModel(), navigate) }
+                    page("modLists") { ModListScreen(hiltViewModel()) }
                     page("settings") { SettingsScreen(hiltViewModel(), navigate, link) }
                     page("news") { NewsScreen(hiltViewModel(), link) }
                     page("account") { AccountScreen(hiltViewModel(), navigate, link) }

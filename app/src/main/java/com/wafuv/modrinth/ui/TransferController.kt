@@ -49,7 +49,10 @@ class TransferController @Inject constructor(
     }
 
     suspend fun addVersionToQueue(version: Version, artifact: ReleaseFile, includeDependencies: Boolean) {
-        val files = resolveFiles(version, artifact, includeDependencies)
+        addFilesToQueue(resolveFiles(version, artifact, includeDependencies))
+    }
+
+    suspend fun addFilesToQueue(files: List<ReleaseFile>) {
         require(files.all { it.filename.isNotBlank() })
         queueLock.withLock {
             val current = queue.first()
@@ -59,6 +62,13 @@ class TransferController @Inject constructor(
             }
             if (additions.isNotEmpty()) saveQueue(current + additions)
         }
+    }
+
+    suspend fun filesForModList(): List<ReleaseFile> {
+        val saved = settings.observeValues(entries.first().map { "transfer/${it.id}" }).first()
+        return (queue.first().map { it.file } + saved.map { repository.json.decodeFromString<ReleaseFile>(it) })
+            .filter { it.modListOrigin != null }
+            .distinctBy { it.url }
     }
 
     suspend fun removeFromQueue(id: String) = queueLock.withLock {
@@ -89,7 +99,7 @@ class TransferController @Inject constructor(
     }
 
     private suspend fun resolveFiles(version: Version, artifact: ReleaseFile, includeDependencies: Boolean): List<ReleaseFile> {
-        val files = mutableListOf(artifact)
+        val files = mutableListOf(version.fileWithOrigin(artifact))
         if (includeDependencies) {
             val visited = mutableSetOf(version.id)
             suspend fun walk(release: Version) {
@@ -108,8 +118,9 @@ class TransferController @Inject constructor(
                     }
                     if (!visited.add(dep.id)) continue
                     if (visited.size > 250) throw UiError(R.string.err_too_many_dependencies)
-                    files += dep.files.firstOrNull { it.primary } ?: dep.files.firstOrNull()
+                    val file = dep.files.firstOrNull { it.primary } ?: dep.files.firstOrNull()
                         ?: throw UiError(R.string.err_missing_download, dep.name)
+                    files += dep.fileWithOrigin(file)
                     walk(dep)
                 }
             }
