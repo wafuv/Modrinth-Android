@@ -59,6 +59,7 @@ class MarkdownTest {
             """.trimIndent(),
         )
         val images = rendered.getSpans(0, rendered.length, AsyncDrawableSpan::class.java)
+            .sortedBy(rendered::getSpanStart)
         assertEquals(
             listOf("https://cdn.modrinth.com/photo.webp", "https://cdn.modrinth.com/animation.gif"),
             images.map { it.drawable.destination },
