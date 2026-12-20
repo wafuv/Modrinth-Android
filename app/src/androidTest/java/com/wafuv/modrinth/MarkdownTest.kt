@@ -54,9 +54,11 @@ class MarkdownTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val renderer = markdownBuilder(context).build()
         val rendered = renderer.toMarkdown(
-            """![Photo](https://cdn.modrinth.com/photo.webp)
+            """
+            ![Photo](https://cdn.modrinth.com/photo.webp)
 
-            <img src="https://cdn.modrinth.com/animation.gif" alt="Animation" />""".trimIndent(),
+            <img src="https://cdn.modrinth.com/animation.gif" alt="Animation" />
+            """.trimIndent(),
         )
         val images = rendered.getSpans(0, rendered.length, AsyncDrawableSpan::class.java)
         assertEquals(
