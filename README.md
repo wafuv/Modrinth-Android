@@ -46,7 +46,7 @@ The application packages are under `app/src/main/java/com/wafuv/modrinth`.
 ## Features
 
 - Search across six project types with sorting, filters, saved presets, search history, pagination and caching. The gallery filter runs on the device.
-- Browse projects, zoom into gallery images, compare versions and read changelogs. Explore profiles, collections and organizations. Descriptions use Markwon, and YouTube embeds open as links.
+- Browse projects, zoom into gallery images, compare versions and read changelogs. Explore profiles, collections and organizations. Descriptions render Markdown with tables, task lists, strikethrough, automatic links, syntax highlighting for bundled languages, inline images and GIFs. YouTube and Discord embeds open as links.
 - Bookmark projects without an account. Download files and required dependencies with SHA-1 and SHA-512 verification, pause or resume downloads, and export through the Android file picker. Identify a file by its hash or import a `.mrpack` index to download its files.
 - Sign in with a Modrinth personal access token (PAT) to follow projects, manage collections and notifications, and edit your profile. Include `USER_READ` when creating the token. Each additional operation requires its corresponding permission.
 - Manage projects, versions, teams and organizations from the creator dashboard. View downloads, views and revenue over a selected period, export CSV, and check balances and payout history.

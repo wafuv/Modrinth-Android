@@ -1,7 +1,9 @@
 package com.wafuv.modrinth
 
 import android.text.style.ClickableSpan
+import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
+import android.text.style.TypefaceSpan
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -64,6 +66,30 @@ class MarkdownTest {
             listOf("https://cdn.modrinth.com/photo.webp", "https://cdn.modrinth.com/animation.gif"),
             images.map { it.drawable.destination },
         )
+    }
+
+    @Test
+    fun autolinksTextAndHighlightsCodeWithoutLinkingIt() = onMainThread {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val renderer = markdownBuilder(context).build()
+        val rendered = renderer.toMarkdown(
+            """
+            Visit https://modrinth.com/ or email hello@example.org. Press <kbd>Enter</kbd>.
+
+            ```java
+            String url = "https://example.org/";
+            ```
+            """.trimIndent(),
+        )
+        val links = rendered.getSpans(0, rendered.length, ClickableSpan::class.java)
+            .map { rendered.subSequence(rendered.getSpanStart(it), rendered.getSpanEnd(it)).toString() }
+        assertEquals(setOf("https://modrinth.com/", "hello@example.org"), links.toSet())
+        assertTrue(rendered.getSpans(0, rendered.length, TypefaceSpan::class.java).any {
+            rendered.subSequence(rendered.getSpanStart(it), rendered.getSpanEnd(it)).toString() == "Enter"
+        })
+        val codeStart = rendered.indexOf("String url")
+        assertTrue(codeStart >= 0)
+        assertTrue(rendered.getSpans(codeStart, rendered.length, ForegroundColorSpan::class.java).isNotEmpty())
     }
 
     private fun onMainThread(action: () -> Unit) {

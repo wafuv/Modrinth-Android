@@ -14,8 +14,8 @@ android {
         applicationId = "com.wafuv.modrinth"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.3.1"
+        versionCode = 8
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -69,6 +69,12 @@ dependencies {
     implementation(libs.markwon.strikethrough)
     implementation(libs.markwon.tables)
     implementation(libs.markwon.tasklist)
+    implementation(libs.markwon.syntax) {
+        exclude(group = "org.jetbrains", module = "annotations-java5")
+    }
+    implementation(libs.commonmark.autolink)
+    compileOnly(libs.prism.bundler) { isTransitive = false }
+    annotationProcessor(libs.prism.bundler)
     implementation(libs.zxing)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.compose.bom))
