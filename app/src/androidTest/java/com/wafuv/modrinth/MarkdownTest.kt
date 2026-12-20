@@ -3,7 +3,6 @@ package com.wafuv.modrinth
 import android.text.style.ClickableSpan
 import android.text.style.StrikethroughSpan
 import android.widget.TextView
-import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wafuv.modrinth.ui.markdownBuilder
@@ -11,6 +10,7 @@ import io.noties.markwon.ext.tables.TableAwareMovementMethod
 import io.noties.markwon.ext.tables.TableRowSpan
 import io.noties.markwon.ext.tasklist.TaskListSpan
 import io.noties.markwon.image.AsyncDrawableSpan
+import java.util.concurrent.FutureTask
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,8 +19,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MarkdownTest {
     @Test
-    @UiThreadTest
-    fun rendersTablesTaskListsAndStrikethroughAlongsideStandardMarkdown() {
+    fun rendersTablesTaskListsAndStrikethroughAlongsideStandardMarkdown() = onMainThread {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val renderer = markdownBuilder(context).build()
         val source = """
@@ -49,8 +48,7 @@ class MarkdownTest {
     }
 
     @Test
-    @UiThreadTest
-    fun rendersMarkdownAndHtmlImagesAsLoadableSpans() {
+    fun rendersMarkdownAndHtmlImagesAsLoadableSpans() = onMainThread {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val renderer = markdownBuilder(context).build()
         val rendered = renderer.toMarkdown(
@@ -65,5 +63,11 @@ class MarkdownTest {
             listOf("https://cdn.modrinth.com/photo.webp", "https://cdn.modrinth.com/animation.gif"),
             images.map { it.drawable.destination },
         )
+    }
+
+    private fun onMainThread(action: () -> Unit) {
+        val task = FutureTask<Unit> { action() }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(task)
+        task.get()
     }
 }

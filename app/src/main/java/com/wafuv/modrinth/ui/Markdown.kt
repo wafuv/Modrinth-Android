@@ -150,7 +150,6 @@ private fun MarkdownText(source: String, link: (String) -> Unit) {
                                 currentLink(resolved)
                             }
                         }
-
                     }).build()
                 tag = MarkdownRender(markwon)
             }
